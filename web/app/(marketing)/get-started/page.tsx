@@ -6,9 +6,9 @@ import { DiscoverySection } from "@/components/home/discovery-section"
 export const metadata = { title: "Get Started | Rick Accounting" }
 
 const steps = [
-  { icon: UserPlus, title: "Create your secure account", desc: "Set up your client portal in a few minutes." },
-  { icon: Upload, title: "Upload your documents", desc: "Submit W-2s, 1099s, and supporting forms securely." },
-  { icon: CalendarCheck2, title: "Book if needed", desc: "Choose phone, virtual, or in-office support." },
+  { icon: Upload, title: "Select what applies", desc: "Use the Sound Familiar checklist to build your tailored intake list." },
+  { icon: CalendarCheck2, title: "Choose paid start path", desc: "Pick either onboarding deposit or lower-cost consultation." },
+  { icon: UserPlus, title: "Then create your account", desc: "After payment, continue to secure signup and portal onboarding." },
 ]
 
 export default function GetStartedPage() {
@@ -17,7 +17,7 @@ export default function GetStartedPage() {
       <div className="container mx-auto max-w-5xl space-y-8 px-4 py-16">
         <MarketingPageHeader
           title="Start Securely"
-          description="Use the checklist below to flag what applied to you last year, then create your account and upload documents."
+          description="Use this guided path to generate your quote, complete payment, then continue to signup and secure onboarding."
           badge="New Client Onboarding"
         />
         <p className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-xs font-medium text-foreground">
@@ -34,17 +34,17 @@ export default function GetStartedPage() {
         </section>
       </div>
 
-      <DiscoverySection ctaHref="/signup" ctaLabel="Create portal account" />
+      <DiscoverySection ctaHref="/contact#schedule" ctaLabel="Need help? Schedule consultation" />
 
       <div className="container mx-auto max-w-5xl px-4 pb-16">
         <section className="rounded-2xl border bg-white p-5 shadow-sm">
-          <h2 className="text-base font-semibold text-foreground">Choose your next action</h2>
+          <h2 className="text-base font-semibold text-foreground">How this works now</h2>
+          <p className="mt-2 text-sm text-foreground/70">
+            Start with the checklist above, then open your personalized quote path and complete payment before signup.
+          </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <Link href="/signup" className="inline-flex h-11 items-center justify-center rounded-lg bg-gold px-4 text-sm font-semibold text-white hover:bg-gold/90">
-              Create Portal Account
-            </Link>
-            <Link href="/portal/upload" className="inline-flex h-11 items-center justify-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:border-gold hover:text-gold">
-              Upload Documents
+            <Link href="/contact#schedule" className="inline-flex h-11 items-center justify-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:border-gold hover:text-gold">
+              Need help first? Schedule a call
             </Link>
           </div>
         </section>

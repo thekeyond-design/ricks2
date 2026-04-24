@@ -4,6 +4,7 @@ import { ArrowLeft, ClipboardList, Sparkles } from "lucide-react"
 import { MarketingPageHeader } from "@/components/marketing/page-shell"
 import { IntakePersistPanel } from "@/components/marketing/intake-persist-panel"
 import { buildDiscoveryRundown, isDiscoveryKey } from "@/lib/discovery-rundown"
+import { beginOnboardingCheckout } from "./actions"
 
 export const metadata = { title: "Your tax checklist | Rick Accounting" }
 
@@ -28,12 +29,17 @@ export default async function DiscoveryPlanPage({
   if (keys.length === 0) notFound()
 
   const rundown = buildDiscoveryRundown(keys)
+  const keysCsv = rundown.keys.join(",")
+  const depositCents = Number.parseInt(process.env.STRIPE_ONBOARDING_DEPOSIT_CENTS ?? "19900", 10)
+  const consultationCents = Number.parseInt(process.env.STRIPE_CONSULTATION_CENTS ?? "4900", 10)
+  const depositLabel = Number.isFinite(depositCents) ? `$${(depositCents / 100).toFixed(0)}` : "$199"
+  const consultationLabel = Number.isFinite(consultationCents) ? `$${(consultationCents / 100).toFixed(0)}` : "$49"
 
   return (
     <div className="bg-background py-16">
       <div className="container mx-auto max-w-3xl px-4 space-y-8">
         <Link
-          href="/#discovery"
+          href="/get-started#discovery"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Sound familiar
@@ -97,20 +103,60 @@ export default async function DiscoveryPlanPage({
           </pre>
         </section>
 
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/signup"
-            className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-gold px-4 text-sm font-semibold text-white hover:bg-gold/90"
-          >
-            Create portal account
-          </Link>
-          <Link
-            href="/contact#schedule"
-            className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:border-gold hover:text-gold"
-          >
-            Talk to the office first
-          </Link>
-        </div>
+        <section className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+          <h2 className="text-base font-semibold text-foreground">Choose your next step</h2>
+          <p className="mt-2 text-sm text-foreground/70">
+            To begin work, choose a paid path below. You will accept terms in checkout and then continue to signup.
+          </p>
+
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <form action={beginOnboardingCheckout} className="rounded-xl border border-gold/35 bg-gold-pale/30 p-4">
+              <input type="hidden" name="mode" value="deposit" />
+              <input type="hidden" name="keys" value={keysCsv} />
+              <p className="text-xs font-semibold uppercase tracking-wide text-gold">Recommended</p>
+              <h3 className="mt-1 text-base font-semibold text-navy">Start with onboarding deposit</h3>
+              <p className="mt-2 text-sm text-foreground/75">
+                Credited toward onboarding and preparation work after account creation.
+              </p>
+              <p className="mt-3 text-sm font-semibold text-navy">{depositLabel} deposit</p>
+              <label className="mt-3 flex items-start gap-2 text-xs text-foreground/80">
+                <input name="agree" type="checkbox" className="mt-0.5 h-4 w-4 rounded border-border" required />
+                I agree to the engagement terms and understand this deposit secures onboarding work.
+              </label>
+              <button
+                type="submit"
+                className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-md bg-gold px-4 text-sm font-semibold text-white hover:bg-gold/90"
+              >
+                Pay deposit and continue
+              </button>
+            </form>
+
+            <form action={beginOnboardingCheckout} className="rounded-xl border border-border bg-muted/20 p-4">
+              <input type="hidden" name="mode" value="consultation" />
+              <input type="hidden" name="keys" value={keysCsv} />
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Need help first?</p>
+              <h3 className="mt-1 text-base font-semibold text-navy">Schedule a consultation</h3>
+              <p className="mt-2 text-sm text-foreground/75">
+                Lower-cost paid consult to review complexity and map your best filing path.
+              </p>
+              <p className="mt-3 text-sm font-semibold text-navy">{consultationLabel} consultation</p>
+              <label className="mt-3 flex items-start gap-2 text-xs text-foreground/80">
+                <input name="agree" type="checkbox" className="mt-0.5 h-4 w-4 rounded border-border" required />
+                I agree to consultation terms and understand booking is confirmed after payment.
+              </label>
+              <button
+                type="submit"
+                className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-md border border-navy px-4 text-sm font-semibold text-navy hover:bg-navy hover:text-white"
+              >
+                Pay and book consultation
+              </button>
+            </form>
+          </div>
+
+          <p className="mt-4 text-xs text-muted-foreground">
+            Prefer to talk before checkout? <Link href="/contact#schedule" className="underline hover:text-foreground">Schedule a quick call.</Link>
+          </p>
+        </section>
       </div>
     </div>
   )

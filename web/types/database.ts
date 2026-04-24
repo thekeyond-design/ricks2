@@ -149,6 +149,22 @@ export interface IntakeSnapshot {
   created_at: string
 }
 
+export interface OnboardingQuote {
+  id: string
+  quote_token: string
+  situation_keys: string[]
+  staff_summary: string
+  entry_path: "deposit" | "consultation"
+  amount_cents: number
+  currency: string
+  status: "checkout_started" | "paid" | "cancelled"
+  agreement_accepted_at: string
+  stripe_checkout_session_id: string | null
+  stripe_payment_intent_id: string | null
+  paid_at: string | null
+  created_at: string
+}
+
 // ─── Composite / view types ────────────────────────────────────────────────
 
 export interface ClientWithProfile {
@@ -231,6 +247,12 @@ export interface Database {
         Row: IntakeSnapshot
         Insert: Partial<IntakeSnapshot>
         Update: Partial<IntakeSnapshot>
+        Relationships: []
+      }
+      onboarding_quotes: {
+        Row: OnboardingQuote
+        Insert: Partial<OnboardingQuote>
+        Update: Partial<OnboardingQuote>
         Relationships: []
       }
     }

@@ -30,7 +30,7 @@ const schema = z.object({
 })
 type FormValues = z.infer<typeof schema>
 
-export function SignupForm() {
+export function SignupForm({ quoteToken }: { quoteToken?: string }) {
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError]   = useState<string | null>(null)
   const [isPending, startTransition]    = useTransition()
@@ -47,6 +47,7 @@ export function SignupForm() {
       fd.append("full_name", values.full_name)
       fd.append("email", values.email)
       fd.append("password", values.password)
+      if (quoteToken) fd.append("quote", quoteToken)
       const result = await signUp(fd)
       if (result?.error) setServerError(result.error)
     })

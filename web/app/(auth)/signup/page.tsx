@@ -3,7 +3,14 @@ import { SignupForm } from "./signup-form"
 
 export const metadata = { title: "Create Account" }
 
-export default function SignupPage() {
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ quote?: string }>
+}) {
+  const sp = await searchParams
+  const quoteToken = sp.quote?.trim() || undefined
+
   return (
     <>
       <div className="mb-8">
@@ -13,7 +20,7 @@ export default function SignupPage() {
         </p>
       </div>
 
-      <SignupForm />
+      <SignupForm quoteToken={quoteToken} />
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Already have an account?{" "}

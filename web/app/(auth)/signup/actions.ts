@@ -1,5 +1,7 @@
 "use server"
 
+import { z } from "zod"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 
@@ -7,13 +9,39 @@ export async function signUp(formData: FormData) {
   const fullName = formData.get("full_name") as string
   const email    = formData.get("email") as string
   const password = formData.get("password") as string
+  const quoteTokenRaw = (formData.get("quote") as string | null)?.trim() ?? ""
+
+  const quoteToken = z.string().uuid().safeParse(quoteTokenRaw)
+  if (!quoteToken.success) {
+    return { error: "Please start from the quote flow and complete payment before creating your account." }
+  }
+
+  try {
+    const admin = createAdminClient()
+    const { data: quote, error: quoteError } = await admin
+      .from("onboarding_quotes")
+      .select("status")
+      .eq("quote_token", quoteToken.data)
+      .single()
+
+    const quoteStatus = (quote as { status?: string } | null)?.status
+    if (quoteError || !quoteStatus || quoteStatus !== "paid") {
+      return { error: "Payment is required before account creation. Please complete checkout first." }
+    }
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Signup gate error"
+    if (message.includes("Missing Supabase admin")) {
+      return { error: "Onboarding gate is not configured on this deployment yet." }
+    }
+    return { error: message }
+  }
 
   const supabase = await createClient()
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { full_name: fullName, role: "client" },
+      data: { full_name: fullName, role: "client", onboarding_quote_token: quoteToken.data },
       emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
     },
   })
