@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ShieldCheck, Upload, UserPlus, CalendarCheck2 } from "lucide-react"
 import { MarketingPageHeader, MarketingInfoCard } from "@/components/marketing/page-shell"
+import { DiscoverySection } from "@/components/home/discovery-section"
 
 export const metadata = { title: "Get Started | Rick Accounting" }
 
@@ -12,11 +13,11 @@ const steps = [
 
 export default function GetStartedPage() {
   return (
-    <div className="bg-background py-16">
-      <div className="container mx-auto max-w-5xl px-4 space-y-8">
+    <div className="bg-background">
+      <div className="container mx-auto max-w-5xl space-y-8 px-4 py-16">
         <MarketingPageHeader
           title="Start Securely"
-          description="We built this process to be simple and safe for clients of all comfort levels with technology."
+          description="Use the checklist below to flag what applied to you last year, then create your account and upload documents."
           badge="New Client Onboarding"
         />
         <p className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-xs font-medium text-foreground">
@@ -31,7 +32,11 @@ export default function GetStartedPage() {
             </div>
           ))}
         </section>
+      </div>
 
+      <DiscoverySection ctaHref="/signup" ctaLabel="Create portal account" />
+
+      <div className="container mx-auto max-w-5xl px-4 pb-16">
         <section className="rounded-2xl border bg-white p-5 shadow-sm">
           <h2 className="text-base font-semibold text-foreground">Choose your next action</h2>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">

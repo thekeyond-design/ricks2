@@ -2,15 +2,23 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { DISCOVERY_KEYS } from "@/lib/discovery-rundown"
+import { clientIpFromRequest, intakeSnapshotRateLimitOk } from "@/lib/intake-snapshot-rate-limit"
 
 const bodySchema = z.object({
   situation_keys: z.array(z.string()).min(1).max(12),
   staff_summary: z.string().min(24).max(12000),
+  /** Honeypot: must be absent or empty (bots often fill "website"). */
+  website: z.literal("").optional(),
 })
 
 const allowed = new Set<string>(DISCOVERY_KEYS as unknown as readonly string[])
 
 export async function POST(req: Request) {
+  const ip = clientIpFromRequest(req)
+  if (!intakeSnapshotRateLimitOk(ip)) {
+    return NextResponse.json({ error: "Too many requests. Try again later." }, { status: 429 })
+  }
+
   let json: unknown
   try {
     json = await req.json()
@@ -18,7 +26,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
   }
 
-  const parsed = bodySchema.safeParse(json)
+  const parsed = bodySchema
+    .strict()
+    .safeParse(json)
   if (!parsed.success) {
     return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 })
   }

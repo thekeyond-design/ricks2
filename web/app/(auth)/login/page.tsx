@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { sanitizePostLoginPath } from "@/lib/safe-post-login-path"
 import { LoginForm } from "./login-form"
 
 export const metadata = { title: "Sign In" }
@@ -8,7 +9,8 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ redirect?: string; error?: string }>
 }) {
-  const { redirect: redirectTo } = await searchParams
+  const { redirect: redirectRaw } = await searchParams
+  const redirectTo = redirectRaw?.trim() ? sanitizePostLoginPath(redirectRaw) : undefined
 
   return (
     <>

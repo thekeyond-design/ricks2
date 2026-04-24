@@ -67,31 +67,33 @@ const services: {
 ]
 
 export function ServicesGrid() {
+  const primaryServices = services.slice(0, 3)
+  const additionalServices = services.slice(3)
+
   return (
-    <section className="py-20 bg-background">
+    <section className="bg-background py-14 md:py-16">
       <div className="container mx-auto max-w-6xl px-4">
-        <div className="mb-12 max-w-2xl">
+        <div className="mb-8 max-w-2xl md:mb-10">
           <p className="text-sm font-semibold uppercase tracking-widest text-gold mb-3">
             What We Handle
           </p>
           <h2 className="font-display text-4xl sm:text-5xl text-navy leading-tight mb-4">
-            Every corner of your<br />
-            <em>financial picture.</em>
+            Core services<br />
+            <em>most clients need.</em>
           </h2>
-          <p className="text-foreground/60 text-lg leading-relaxed">
-            One firm, all the pieces. Individual returns, business tax, bookkeeping,
-            payroll — handled by people who know your file year after year.
+          <p className="text-base text-foreground/65 leading-relaxed">
+            Individual tax, business tax, and monthly bookkeeping handled by one team that knows your file.
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {services.map((s) => (
+        <div className="grid gap-5 md:grid-cols-3">
+          {primaryServices.map((s) => (
             <Link
               key={s.href}
               href={s.href}
               className={`group relative flex min-h-[260px] flex-col rounded-2xl border p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2
                 ${s.featured
-                  ? "col-span-1 border-gold/40 bg-navy text-white sm:col-span-2 lg:col-span-1 lg:row-span-2"
+                  ? "border-gold/40 bg-navy text-white"
                   : "border-border bg-white hover:border-gold/30"
                 }`}
             >
@@ -130,6 +132,22 @@ export function ServicesGrid() {
               </div>
             </Link>
           ))}
+        </div>
+
+        <div className="mt-6 rounded-2xl border border-border bg-white p-4 md:p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Also available</p>
+          <div className="mt-3 flex flex-wrap gap-2.5 text-sm">
+            {additionalServices.map((s) => (
+              <Link
+                key={s.href}
+                href={s.href}
+                className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-foreground/80 hover:border-gold hover:text-gold transition-colors"
+              >
+                {s.title}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </section>

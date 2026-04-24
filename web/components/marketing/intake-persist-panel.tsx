@@ -32,7 +32,11 @@ export function IntakePersistPanel({ situationKeys, staffSummary }: Props) {
         const res = await fetch("/api/intake-snapshot", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ situation_keys: situationKeys, staff_summary: staffSummary }),
+          body: JSON.stringify({
+            situation_keys: situationKeys,
+            staff_summary: staffSummary,
+            website: "",
+          }),
         })
         const body = (await res.json()) as { id?: string; linkToken?: string; error?: string }
         if (!res.ok) {

@@ -12,24 +12,18 @@ const steps = [
       "Set up your portal in 2 minutes. Your documents stay encrypted and never travel by email — full stop.",
   },
   {
-    icon: "📱",
-    title: "Upload your documents",
-    description:
-      "Photograph from your phone, drag and drop from your desktop, or hand us your folder in the office. We send a receipt for every file.",
-  },
-  {
     icon: "✅",
-    title: "We handle the rest",
+    title: "Upload and track status",
     description:
-      "You watch your status move from 'In Review' to 'Ready to Sign' to 'Filed' — without a single unanswered question about where things stand.",
+      "Use your phone or desktop, then follow progress from review through filing in your portal.",
   },
 ]
 
 export function HowItWorks() {
   return (
-    <section className="py-20 bg-secondary/35">
+    <section className="bg-secondary/35 py-14 md:py-16">
       <div className="container mx-auto max-w-6xl px-4">
-        <div className="mb-14 text-center max-w-2xl mx-auto">
+        <div className="mx-auto mb-10 max-w-2xl text-center md:mb-12">
           <p className="text-sm font-semibold uppercase tracking-widest text-gold mb-3">
             The Process
           </p>
@@ -37,14 +31,13 @@ export function HowItWorks() {
             From phone to filed.<br />
             <em>Simpler than you think.</em>
           </h2>
-          <p className="text-foreground/60 text-lg leading-relaxed">
-            No paper shuffling. No wondering who has your documents.
-            No surprises — just a clean workflow from start to finish.
+          <p className="text-base text-foreground/60 leading-relaxed">
+            A simple, secure workflow with clear next steps at every stage.
           </p>
         </div>
 
-        <div className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <div aria-hidden="true" className="hidden lg:block absolute top-10 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+        <div className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div aria-hidden="true" className="hidden lg:block absolute top-10 left-[16.5%] right-[16.5%] h-px bg-gradient-to-r from-transparent via-border to-transparent" />
 
           {steps.map((step, i) => (
             <div
@@ -66,7 +59,7 @@ export function HowItWorks() {
           ))}
         </div>
 
-        <div className="mt-12 text-center">
+        <div className="mt-10 text-center md:mt-12">
           <a
             href="/get-started"
             className="inline-flex h-12 items-center gap-2 rounded-md bg-gold px-8 text-sm font-semibold text-white shadow-sm hover:bg-gold-light transition-colors"

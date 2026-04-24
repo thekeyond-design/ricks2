@@ -64,26 +64,33 @@ const pricingNotes = [
 type PricingSectionProps = {
   /** Use on /pricing when the page header already introduces the topic */
   omitIntro?: boolean
+  variant?: "full" | "homepage"
   id?: string
 }
 
-export function PricingSection({ omitIntro = false, id = "pricing" }: PricingSectionProps) {
+export function PricingSection({ omitIntro = false, variant = "full", id = "pricing" }: PricingSectionProps) {
+  const isHomepage = variant === "homepage"
+
   return (
-    <section id={id} className="scroll-mt-24 border-y border-border bg-muted/25 py-16 md:py-20">
+    <section
+      id={id}
+      className={`scroll-mt-24 border-y border-border bg-muted/25 ${isHomepage ? "py-12 md:py-14" : "py-16 md:py-20"}`}
+    >
       <div className="container mx-auto max-w-6xl px-4">
         {!omitIntro ? (
-          <header className="mx-auto max-w-3xl text-center mb-12 md:mb-14">
+          <header className={`mx-auto max-w-3xl text-center ${isHomepage ? "mb-8 md:mb-10" : "mb-12 md:mb-14"}`}>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-navy tracking-tight">
-              Simple, transparent pricing
+              {isHomepage ? "Transparent pricing at a glance" : "Simple, transparent pricing"}
             </h2>
             <p className="mt-4 text-base text-foreground/75 leading-relaxed">
-              We believe in clear pricing with no surprises. Final pricing depends on complexity, but here&apos;s what
-              most clients can expect:
+              {isHomepage
+                ? "Most clients fit these ranges. Final pricing depends on complexity, and you always get a clear quote before work begins."
+                : "We believe in clear pricing with no surprises. Final pricing depends on complexity, but here&apos;s what most clients can expect:"}
             </p>
           </header>
         ) : null}
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-12">
+        <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-4 ${isHomepage ? "mb-8 md:mb-10" : "mb-12"}`}>
           {corePricing.map((row) => (
             <article
               key={row.title}
@@ -96,10 +103,33 @@ export function PricingSection({ omitIntro = false, id = "pricing" }: PricingSec
           ))}
         </div>
 
-        <p className="text-center text-sm font-medium text-navy mb-12 md:mb-14">
+        <p className={`text-center text-sm font-medium text-navy ${isHomepage ? "mb-8 md:mb-10" : "mb-12 md:mb-14"}`}>
           You&apos;ll always receive a clear quote before any work begins.
         </p>
 
+        {isHomepage ? (
+          <div className="rounded-2xl border border-border bg-white p-6 md:p-8 text-center shadow-sm">
+            <h3 className="font-display text-2xl font-bold text-navy">Want the full breakdown?</h3>
+            <p className="mt-3 text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
+              See full plan comparisons, detailed pricing notes, and the right fit for your situation.
+            </p>
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Link
+                href="/pricing"
+                className="inline-flex h-12 min-w-[220px] items-center justify-center rounded-md bg-navy px-7 text-sm font-semibold text-white shadow-sm hover:bg-navy-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+              >
+                View full pricing
+              </Link>
+              <Link
+                href="/get-started"
+                className="inline-flex h-12 min-w-[220px] items-center justify-center rounded-md border-2 border-gold px-7 text-sm font-semibold text-gold hover:bg-gold hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+              >
+                Start your return
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="rounded-2xl border border-navy/15 bg-navy/[0.03] p-6 md:p-10 mb-14 md:mb-16">
           <h3 className="font-display text-2xl font-bold text-navy text-center mb-2">What you&apos;re paying for</h3>
           <p className="text-center text-sm text-muted-foreground max-w-2xl mx-auto mb-8">
@@ -191,6 +221,8 @@ export function PricingSection({ omitIntro = false, id = "pricing" }: PricingSec
             </Link>
           </div>
         </div>
+          </>
+        )}
       </div>
     </section>
   )

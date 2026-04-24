@@ -6,7 +6,7 @@ export function Hero({ season }: { season: TaxSeasonPublicContext }) {
   const previewYear = season.filingReturnYear
 
   return (
-    <section className="relative flex min-h-[90vh] items-center overflow-hidden bg-background">
+    <section className="relative flex min-h-[72vh] items-center overflow-hidden bg-background">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -17,7 +17,7 @@ export function Hero({ season }: { season: TaxSeasonPublicContext }) {
         <div className="absolute top-0 left-0 right-0 h-1 bg-gold" />
       </div>
 
-      <div className="container mx-auto grid max-w-6xl items-center gap-16 px-4 py-20 lg:grid-cols-[1fr_420px] lg:gap-12">
+      <div className="container mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 md:py-16 lg:grid-cols-[1fr_420px] lg:gap-10">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold-pale px-4 py-1.5 text-xs font-semibold tracking-wide text-gold uppercase">
@@ -27,19 +27,17 @@ export function Hero({ season }: { season: TaxSeasonPublicContext }) {
               {season.heroTagline}
             </div>
           </div>
-          <p className="mb-6 text-[11px] text-muted-foreground">Season hints use Eastern US ({season.timeZone}).</p>
 
-          <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl leading-[1.05] text-navy mb-6">
+          <h1 className="mb-5 font-display text-5xl leading-[1.05] text-navy sm:text-6xl lg:text-7xl">
             Tax stress<br />
             <em className="not-italic text-gold">ends here.</em>
           </h1>
 
-          <p className="text-lg text-foreground/70 leading-relaxed max-w-xl mb-8">
-            Rick Accounting Inc. has handled taxes, books, and payroll for Davidson County families and businesses for
-            decades. Now with a fully secure, paperless workflow — from your phone, your office, or ours.
+          <p className="mb-7 max-w-xl text-base leading-relaxed text-foreground/70 md:text-lg">
+            Davidson County tax, bookkeeping, and payroll support with a secure paperless workflow.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3 mb-10">
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/get-started"
               className="inline-flex h-12 items-center justify-center rounded-md bg-gold px-7 text-sm font-semibold text-white shadow-sm hover:bg-gold-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"

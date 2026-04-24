@@ -22,7 +22,12 @@ function buildPlanHref(keys: Set<string>) {
   return `/get-started/plan?s=${encodeURIComponent(sorted)}`
 }
 
-export function DiscoverySection() {
+type DiscoverySectionProps = {
+  ctaHref?: string
+  ctaLabel?: string
+}
+
+export function DiscoverySection({ ctaHref = "/get-started", ctaLabel = "Start my return" }: DiscoverySectionProps) {
   const [checked, setChecked] = useState<Set<string>>(new Set())
 
   function toggle(key: string) {
@@ -135,10 +140,10 @@ export function DiscoverySection() {
                       View my checklist →
                     </Link>
                     <Link
-                      href="/get-started"
+                      href={ctaHref}
                       className="block w-full rounded-md border-2 border-navy py-3 text-center text-sm font-semibold text-navy hover:bg-navy hover:text-white transition-colors"
                     >
-                      Start my return
+                      {ctaLabel}
                     </Link>
                     <Link
                       href="/contact#schedule"
