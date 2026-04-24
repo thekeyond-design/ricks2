@@ -1,0 +1,249 @@
+export type UserRole = "client" | "staff" | "admin"
+
+export type ReturnStatus =
+  | "received"
+  | "missing_items"
+  | "in_review"
+  | "ready_to_sign"
+  | "filed"
+  | "complete"
+
+export type ServiceType =
+  | "individual_tax"
+  | "business_tax"
+  | "bookkeeping"
+  | "payroll"
+  | "advisory"
+  | "prior_year"
+  | "irs_notice"
+
+export type AppointmentChannel = "phone" | "virtual" | "in_person"
+
+export type MessageSenderRole = "client" | "staff"
+export type AgentRunStatus =
+  | "draft"
+  | "queued"
+  | "running"
+  | "completed"
+  | "failed"
+  | "approved"
+  | "rejected"
+
+// ─── Supabase table row types ──────────────────────────────────────────────
+
+export interface Profile {
+  id: string                   // matches auth.users.id
+  full_name: string | null
+  phone: string | null
+  role: UserRole
+  created_at: string
+  updated_at: string
+}
+
+export interface Client {
+  id: string
+  profile_id: string
+  entity_name: string | null   // for business clients
+  entity_type: string | null   // individual | llc | s_corp | c_corp | partnership
+  primary_state: string | null
+  created_at: string
+}
+
+export interface TaxReturn {
+  id: string
+  client_id: string
+  tax_year: number
+  service_type: ServiceType
+  status: ReturnStatus
+  assigned_staff_id: string | null
+  internal_notes?: string | null // staff only — omit on client-facing selects
+  created_at: string
+  updated_at: string
+}
+
+export interface Document {
+  id: string
+  client_id: string
+  tax_return_id: string | null
+  file_name: string
+  file_path: string             // Supabase Storage path
+  file_size: number
+  mime_type: string
+  uploaded_by: string           // profile id
+  scan_status: "pending" | "clean" | "flagged"
+  created_at: string
+}
+
+export interface OrganizerAnswer {
+  id: string
+  client_id: string
+  tax_year: number
+  question_key: string
+  answer: string                // JSON string for complex answers
+  created_at: string
+  updated_at: string
+}
+
+export interface Appointment {
+  id: string
+  client_id: string
+  service_type: ServiceType
+  channel: AppointmentChannel
+  scheduled_at: string
+  calcom_booking_id: string | null
+  notes: string | null
+  created_at: string
+}
+
+export interface Message {
+  id: string
+  client_id: string
+  tax_return_id: string | null
+  sender_id: string
+  sender_role: MessageSenderRole
+  body: string
+  read_at: string | null
+  created_at: string
+}
+
+export interface StaffMember {
+  id: string
+  profile_id: string
+  role: "preparer" | "reviewer" | "admin"
+  display_name: string
+  created_at: string
+}
+
+export interface AgentRun {
+  id: string
+  client_id: string
+  tax_return_id: string | null
+  requested_by: string
+  status: AgentRunStatus
+  input_payload: Record<string, unknown>
+  output_payload: Record<string, unknown> | null
+  error_message: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AuditLog {
+  id: string
+  client_id: string | null
+  actor_id: string
+  action: string                // "upload" | "view" | "sign" | "status_change" | "download"
+  resource_type: string
+  resource_id: string
+  metadata: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface IntakeSnapshot {
+  id: string
+  profile_id: string | null
+  client_id: string | null
+  situation_keys: string[]
+  staff_summary: string
+  source: string
+  link_token: string
+  created_at: string
+}
+
+// ─── Composite / view types ────────────────────────────────────────────────
+
+export interface ClientWithProfile {
+  client: Client
+  profile: Profile
+}
+
+export interface TaxReturnWithClient extends TaxReturn {
+  client: Client & { profile: Profile }
+  document_count: number
+  unread_message_count: number
+}
+
+// ─── Supabase Database type (minimal — expand as needed) ───────────────────
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: Profile
+        Insert: Partial<Profile>
+        Update: Partial<Profile>
+        Relationships: []
+      }
+      clients: {
+        Row: Client
+        Insert: Partial<Client>
+        Update: Partial<Client>
+        Relationships: []
+      }
+      tax_returns: {
+        Row: TaxReturn
+        Insert: Partial<TaxReturn>
+        Update: Partial<TaxReturn>
+        Relationships: []
+      }
+      documents: {
+        Row: Document
+        Insert: Partial<Document>
+        Update: Partial<Document>
+        Relationships: []
+      }
+      organizer_answers: {
+        Row: OrganizerAnswer
+        Insert: Partial<OrganizerAnswer>
+        Update: Partial<OrganizerAnswer>
+        Relationships: []
+      }
+      appointments: {
+        Row: Appointment
+        Insert: Partial<Appointment>
+        Update: Partial<Appointment>
+        Relationships: []
+      }
+      messages: {
+        Row: Message
+        Insert: Partial<Message>
+        Update: Partial<Message>
+        Relationships: []
+      }
+      staff_members: {
+        Row: StaffMember
+        Insert: Partial<StaffMember>
+        Update: Partial<StaffMember>
+        Relationships: []
+      }
+      agent_runs: {
+        Row: AgentRun
+        Insert: Partial<AgentRun>
+        Update: Partial<AgentRun>
+        Relationships: []
+      }
+      audit_log: {
+        Row: AuditLog
+        Insert: Partial<AuditLog>
+        Update: Partial<AuditLog>
+        Relationships: []
+      }
+      intake_snapshots: {
+        Row: IntakeSnapshot
+        Insert: Partial<IntakeSnapshot>
+        Update: Partial<IntakeSnapshot>
+        Relationships: []
+      }
+    }
+    Views: Record<string, never>
+    Functions: {
+      claim_intake_snapshot: { Args: { p_id: string; p_token: string }; Returns: boolean }
+    }
+    Enums: {
+      user_role: UserRole
+      return_status: ReturnStatus
+      service_type: ServiceType
+      appointment_channel: AppointmentChannel
+      agent_run_status: AgentRunStatus
+    }
+  }
+}

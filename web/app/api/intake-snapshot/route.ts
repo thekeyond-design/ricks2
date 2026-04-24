@@ -1,0 +1,56 @@
+import { NextResponse } from "next/server"
+import { z } from "zod"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { DISCOVERY_KEYS } from "@/lib/discovery-rundown"
+
+const bodySchema = z.object({
+  situation_keys: z.array(z.string()).min(1).max(12),
+  staff_summary: z.string().min(24).max(12000),
+})
+
+const allowed = new Set<string>(DISCOVERY_KEYS as unknown as readonly string[])
+
+export async function POST(req: Request) {
+  let json: unknown
+  try {
+    json = await req.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
+  }
+
+  const parsed = bodySchema.safeParse(json)
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 })
+  }
+
+  const { situation_keys, staff_summary } = parsed.data
+  if (!situation_keys.every((k) => allowed.has(k))) {
+    return NextResponse.json({ error: "Invalid situation key" }, { status: 400 })
+  }
+
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin
+      .from("intake_snapshots")
+      .insert({
+        situation_keys,
+        staff_summary,
+        source: "discovery_web",
+      } as never)
+      .select("id, link_token")
+      .single()
+
+    if (error || !data) {
+      return NextResponse.json({ error: error?.message ?? "Insert failed" }, { status: 500 })
+    }
+
+    const row = data as { id: string; link_token: string }
+    return NextResponse.json({ id: row.id, linkToken: row.link_token })
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Server error"
+    if (message.includes("Missing Supabase admin")) {
+      return NextResponse.json({ error: "Intake persistence is not configured on this deployment." }, { status: 503 })
+    }
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
+}
