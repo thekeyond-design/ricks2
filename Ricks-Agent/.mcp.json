@@ -1,0 +1,16 @@
+{
+    "mcpServers": {
+      "n8n-mcp": {
+        "command": "npx",
+        "args": ["n8n-mcp"],
+        "env": {
+          "MCP_MODE": "stdio",
+          "LOG_LEVEL": "error",
+          "DISABLE_CONSOLE_OUTPUT": "true",
+          "N8N_API_URL": "https://n8n-production-9fe0.up.railway.app",
+          "N8N_API_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjMTRhNmJmMC0xODc5LTQ5OWEtOTY4Zi02MDRhZWEwZjBhYTUiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwianRpIjoiYTIwOWQxNTQtNzJlNi00MjkyLWE2OGYtYmI0ZjcxNzFjMGI3IiwiaWF0IjoxNzczMjU1NTY3fQ.QrvmjbVd7aY0h7jpuAzPu0hTFRZJxgwWp5IU7OqFxs8"
+        }
+      }
+    }
+  }
+  
