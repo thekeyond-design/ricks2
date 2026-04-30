@@ -165,6 +165,18 @@ export interface OnboardingQuote {
   created_at: string
 }
 
+export interface LeadMagnetCapture {
+  id: string
+  email: string
+  full_name: string | null
+  magnet_key: string
+  source: string
+  consent: boolean
+  ip_address: string | null
+  user_agent: string | null
+  created_at: string
+}
+
 // ─── Composite / view types ────────────────────────────────────────────────
 
 export interface ClientWithProfile {
@@ -253,6 +265,12 @@ export interface Database {
         Row: OnboardingQuote
         Insert: Partial<OnboardingQuote>
         Update: Partial<OnboardingQuote>
+        Relationships: []
+      }
+      lead_magnet_captures: {
+        Row: LeadMagnetCapture
+        Insert: Partial<LeadMagnetCapture>
+        Update: Partial<LeadMagnetCapture>
         Relationships: []
       }
     }
