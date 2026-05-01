@@ -5,6 +5,7 @@ Internal reference for **security**, **deployment**, and **how the app is wired*
 | Doc | Purpose |
 |-----|---------|
 | [SECURITY.md](./SECURITY.md) | Secrets, auth boundaries, what must stay server-only, consent and third-party tags. |
+| [SECURITY-CHECKLIST.md](./SECURITY-CHECKLIST.md) | Full audit matrix vs this repo: **Done / Partial / Needs setup / Defer** (MFA, RLS, PCI, agents, monitoring). |
 | [OPERATIONS.md](./OPERATIONS.md) | Supabase migrations, Vercel/cron, env checklist, email and webhook surfaces. |
 
 **Environment template:** copy `web/.env.local.example` to `web/.env.local` (never commit `.env.local`).

@@ -1,5 +1,7 @@
 # Security reference
 
+For a **line-by-line checklist** mapped to your production readiness matrix (MFA, sessions, RLS, agents, compliance), see **[SECURITY-CHECKLIST.md](./SECURITY-CHECKLIST.md)**.
+
 ## Secrets and config files
 
 - **Never commit** `web/.env.local`, `.env`, or any file that holds real keys. Use `web/.env.local.example` as the only tracked template.
