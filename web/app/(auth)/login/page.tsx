@@ -48,9 +48,13 @@ export default async function LoginPage({
             Schedule a call
           </Link>
         </p>
-        <p className="border-t border-slate-700/60 pt-2 text-center">
-          <Link href="/staff" className="text-xs font-medium text-slate-500 hover:text-slate-300">
-            Are you staff? Internal console access →
+        <p className="border-t border-slate-700/60 pt-2 text-center text-xs">
+          <Link href="/existing-customer" className="font-medium text-slate-400 hover:text-slate-200">
+            Already our client? Portal signup without paying online →
+          </Link>
+          <span className="mx-2 text-slate-600">·</span>
+          <Link href="/staff" className="font-medium text-slate-500 hover:text-slate-300">
+            Staff console →
           </Link>
         </p>
       </div>

@@ -182,6 +182,17 @@ export interface ScheduledEmail {
   created_at: string
 }
 
+export interface ExistingCustomerInvite {
+  id: string
+  email_normalized: string
+  token_hash: string
+  invited_by: string | null
+  note: string | null
+  expires_at: string
+  used_at: string | null
+  created_at: string
+}
+
 export interface PrecallSubmission {
   id: string
   email: string
@@ -309,6 +320,12 @@ export interface Database {
         Row: PrecallSubmission
         Insert: Partial<PrecallSubmission>
         Update: Partial<PrecallSubmission>
+        Relationships: []
+      }
+      existing_customer_invites: {
+        Row: ExistingCustomerInvite
+        Insert: Partial<ExistingCustomerInvite>
+        Update: Partial<ExistingCustomerInvite>
         Relationships: []
       }
     }

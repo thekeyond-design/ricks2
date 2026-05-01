@@ -74,11 +74,11 @@ export function StaffCommandMenu() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full max-w-sm items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/40 px-3 py-2 text-left text-xs text-slate-400 transition-colors hover:border-slate-600 hover:bg-slate-900/60"
+        className="flex w-full max-w-sm items-center gap-2 rounded-lg border border-[#2d4a73]/90 bg-[#122B54]/35 px-3 py-2 text-left text-xs text-sky-100/75 transition-colors hover:border-[#3d5a83] hover:bg-[#122B54]/55"
       >
         <Search className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
         <span className="flex-1 truncate">Search clients &amp; documents…</span>
-        <kbd className="hidden rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 sm:inline">
+        <kbd className="hidden rounded border border-white/20 bg-[#1B3D72]/80 px-1.5 py-0.5 font-mono text-[10px] text-sky-100/80 sm:inline">
           ⌘K
         </kbd>
       </button>

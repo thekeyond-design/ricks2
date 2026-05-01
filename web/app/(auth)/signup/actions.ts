@@ -4,17 +4,66 @@ import { z } from "zod"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { cancelPendingForQuoteToken } from "@/lib/scheduled-email-queue"
+import {
+  getInviteForSignup,
+  markExistingCustomerInviteUsed,
+  normalizeInviteEmail,
+} from "@/lib/existing-customer-invite"
 import { redirect } from "next/navigation"
 
 export async function signUp(formData: FormData) {
-  const fullName = formData.get("full_name") as string
-  const email    = formData.get("email") as string
+  const fullName = (formData.get("full_name") as string | null)?.trim() ?? ""
+  const email = (formData.get("email") as string | null)?.trim() ?? ""
   const password = formData.get("password") as string
   const quoteTokenRaw = (formData.get("quote") as string | null)?.trim() ?? ""
+  const ecRaw = (formData.get("existing_customer") as string | null)?.trim() ?? ""
+
+  if (ecRaw.length >= 32) {
+    const gate = await getInviteForSignup(ecRaw, email)
+    if (!gate.ok) {
+      return { error: gate.error }
+    }
+
+    const siteBase = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? ""
+    const postConfirm = encodeURIComponent("/portal/dashboard?onboarding=1")
+
+    const supabase = await createClient()
+    const { error } = await supabase.auth.signUp({
+      email: normalizeInviteEmail(email),
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          role: "client",
+          signup_via: "existing_customer_invite",
+          existing_customer_invite_id: gate.row.id,
+        },
+        emailRedirectTo: `${siteBase}/auth/callback?next=${postConfirm}`,
+      },
+    })
+
+    if (error) {
+      if (error.message.toLowerCase().includes("already registered")) {
+        return { error: "An account with this email already exists. Try signing in." }
+      }
+      return { error: error.message }
+    }
+
+    try {
+      await markExistingCustomerInviteUsed(gate.row.id)
+    } catch {
+      /* invite marked best-effort */
+    }
+
+    redirect("/signup/confirm")
+  }
 
   const quoteToken = z.string().uuid().safeParse(quoteTokenRaw)
   if (!quoteToken.success) {
-    return { error: "Please start from the quote flow and complete payment before creating your account." }
+    return {
+      error:
+        "Use the link from after checkout, or an existing-client invite from our office. See “Existing client” on the sign-in page.",
+    }
   }
 
   try {

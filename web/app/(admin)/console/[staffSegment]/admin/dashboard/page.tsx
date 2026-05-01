@@ -1,8 +1,21 @@
+import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { ClientTable, type ClientRow } from "@/components/admin/client-table"
-import { Users, Clock, FileCheck, AlertCircle } from "lucide-react"
-import type { ReturnStatus } from "@/types/database"
+import {
+  Users,
+  Clock,
+  FileCheck,
+  AlertCircle,
+  ListOrdered,
+  Bot,
+  FileStack,
+  Settings,
+  Mail,
+  LayoutDashboard,
+  ArrowUpRight,
+} from "lucide-react"
+import type { AgentRunStatus, ReturnStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
 
 export const metadata = { title: "Staff Dashboard | Rick Accounting" }
@@ -11,17 +24,21 @@ export default async function AdminDashboardPage() {
   const supabase = await createClient()
   const adminBasePath = getStaffAdminBasePath()
 
-  const [clientsRes, returnsRes, docsRes, msgsRes] = await Promise.all([
+  const [clientsRes, returnsRes, docsRes, msgsRes, recentRunsRes, recentDocsRes] = await Promise.all([
     supabase.from("clients").select("id, profile_id, entity_name, entity_type"),
     supabase.from("tax_returns").select("id, client_id, tax_year, service_type, status, updated_at"),
     supabase.from("documents").select("id, client_id"),
     supabase.from("messages").select("id, client_id, read_at, sender_role").eq("sender_role", "client").is("read_at", null),
+    supabase.from("agent_runs").select("id, client_id, status, created_at").order("created_at", { ascending: false }).limit(8),
+    supabase.from("documents").select("id, client_id, file_name, created_at").order("created_at", { ascending: false }).limit(8),
   ])
 
   const clients   = (clientsRes.data  ?? []) as { id: string; profile_id: string; entity_name: string | null; entity_type: string | null }[]
   const returns   = (returnsRes.data  ?? []) as { id: string; client_id: string; tax_year: number; service_type: string; status: ReturnStatus; updated_at: string }[]
   const documents = (docsRes.data     ?? []) as { id: string; client_id: string }[]
   const messages  = (msgsRes.data     ?? []) as { id: string; client_id: string }[]
+  const recentRuns = (recentRunsRes.data ?? []) as { id: string; client_id: string; status: AgentRunStatus; created_at: string }[]
+  const recentDocs = (recentDocsRes.data ?? []) as { id: string; client_id: string; file_name: string; created_at: string }[]
 
   // fetch profiles for all client profile_ids
   const profileIds = clients.map((c) => c.profile_id)
@@ -66,12 +83,49 @@ export default async function AdminDashboardPage() {
   const needsAttn   = rows.filter((r) => r.flag === "no_docs" || r.flag === "missing_items").length
   const readyToSign = returns.filter((r) => r.status === "ready_to_sign").length
 
+  const nameByClientId = Object.fromEntries(rows.map((r) => [r.clientId, r.name]))
+
+  const FLAG_RANK: Record<NonNullable<ClientRow["flag"]>, number> = {
+    missing_items: 0,
+    no_docs: 1,
+    ready_to_sign: 2,
+  }
+  const priorityRows = [...rows]
+    .filter((r) => r.flag !== null || r.msgCount > 0)
+    .sort((a, b) => {
+      const ar = a.flag ? FLAG_RANK[a.flag] : 99
+      const br = b.flag ? FLAG_RANK[b.flag] : 99
+      if (ar !== br) return ar - br
+      return b.msgCount - a.msgCount
+    })
+    .slice(0, 7)
+
+  const runStatusLabel: Record<AgentRunStatus, string> = {
+    draft: "Draft",
+    queued: "Queued",
+    running: "Running",
+    completed: "Done",
+    failed: "Failed",
+    approved: "Approved",
+    rejected: "Rejected",
+  }
+
+  const shortcuts: { href: string; label: string; sub: string; icon: typeof Users }[] = [
+    { href: `${adminBasePath}/clients`, label: "Clients", sub: "Directory & profiles", icon: Users },
+    { href: `${adminBasePath}/queue`, label: "Queue", sub: "Work order", icon: ListOrdered },
+    { href: `${adminBasePath}/agents`, label: "Agents", sub: "Runs & automation", icon: Bot },
+    { href: `${adminBasePath}/documents`, label: "Documents", sub: "All uploads", icon: FileStack },
+    { href: `${adminBasePath}/access-invites`, label: "Invites", sub: "Existing clients", icon: Mail },
+    { href: `${adminBasePath}/settings`, label: "Settings", sub: "Workspace", icon: Settings },
+  ]
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Client Dashboard"
-        description="All active clients, filing stages, and high-priority follow-up in one workspace."
-        badge="Operations"
+        title="Operations hub"
+        description="Live client load, filing stages, and shortcuts into every workspace surface — nothing hidden behind empty chrome."
+        badge="Overview"
+        icon={LayoutDashboard}
       />
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <AdminStatCard icon={Users} label="Total clients" value={clients.length} />
@@ -79,7 +133,128 @@ export default async function AdminDashboardPage() {
         <AdminStatCard icon={FileCheck} label="Ready to sign" value={readyToSign} />
         <AdminStatCard icon={AlertCircle} label="Needs attention" value={needsAttn} />
       </section>
-      <ClientTable rows={rows} adminBasePath={adminBasePath} />
+
+      <section className="rounded-xl border border-[#E8ECF2] bg-gradient-to-b from-white to-slate-50/80 p-4 shadow-[0_4px_24px_rgba(27,61,114,0.06)]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Jump to</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {shortcuts.map((s) => (
+            <Link
+              key={s.href}
+              href={s.href}
+              className="group flex items-start gap-3 rounded-lg border border-slate-200/90 bg-white px-3 py-3 shadow-sm transition hover:border-[#1B3D72]/25 hover:shadow-md"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1B3D72]/8 text-[#1B3D72]">
+                <s.icon className="h-4 w-4" strokeWidth={1.5} />
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-1 text-sm font-semibold text-slate-900">
+                  {s.label}
+                  <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-70" />
+                </span>
+                <span className="block text-xs text-slate-500">{s.sub}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <ClientTable rows={rows} adminBasePath={adminBasePath} />
+        </div>
+        <aside className="space-y-4">
+          <section className="rounded-xl border border-[#F3F4F6] bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Priority follow-up</h2>
+            <p className="mt-0.5 text-[11px] text-slate-500">Flags and unread client messages bubble up first.</p>
+            <ul className="mt-3 space-y-2">
+              {priorityRows.length === 0 ? (
+                <li className="rounded-lg bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">All clear — no open flags or unread threads.</li>
+              ) : (
+                priorityRows.map((r) => (
+                  <li key={r.clientId}>
+                    <Link
+                      href={`${adminBasePath}/clients/${r.clientId}`}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/50 px-3 py-2 text-xs transition hover:border-slate-200 hover:bg-white"
+                    >
+                      <span className="min-w-0 truncate font-medium text-slate-800">{r.name}</span>
+                      <span className="shrink-0 tabular-nums text-slate-500">
+                        {r.flag === "missing_items"
+                          ? "Missing"
+                          : r.flag === "ready_to_sign"
+                            ? "Sign"
+                            : r.flag === "no_docs"
+                              ? "No docs"
+                              : r.msgCount > 0
+                                ? `${r.msgCount} msg`
+                                : "—"}
+                      </span>
+                    </Link>
+                  </li>
+                ))
+              )}
+            </ul>
+            <Link
+              href={`${adminBasePath}/queue`}
+              className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-slate-200 py-2 text-xs font-semibold text-[#1B3D72] hover:bg-slate-50"
+            >
+              Open full queue
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
+          </section>
+
+          <section className="rounded-xl border border-[#F3F4F6] bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Recent agent runs</h2>
+            <ul className="mt-3 space-y-2">
+              {recentRuns.length === 0 ? (
+                <li className="text-xs text-slate-500">No runs yet — kick one off from a client file.</li>
+              ) : (
+                recentRuns.map((run) => (
+                  <li key={run.id}>
+                    <Link
+                      href={`${adminBasePath}/clients/${run.client_id}/runs/${run.id}`}
+                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-slate-50"
+                    >
+                      <span className="min-w-0 truncate text-slate-800">{nameByClientId[run.client_id] ?? "Client"}</span>
+                      <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                        {runStatusLabel[run.status]}
+                      </span>
+                    </Link>
+                  </li>
+                ))
+              )}
+            </ul>
+            <Link href={`${adminBasePath}/agents`} className="mt-2 block text-center text-[11px] font-semibold text-[#1B3D72] hover:underline">
+              All agents →
+            </Link>
+          </section>
+
+          <section className="rounded-xl border border-[#F3F4F6] bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Latest uploads</h2>
+            <ul className="mt-3 space-y-2">
+              {recentDocs.length === 0 ? (
+                <li className="text-xs text-slate-500">No documents in the vault yet.</li>
+              ) : (
+                recentDocs.map((d) => (
+                  <li key={d.id} className="flex items-start justify-between gap-2 text-xs">
+                    <span className="min-w-0 truncate text-slate-800" title={d.file_name}>
+                      {d.file_name}
+                    </span>
+                    <Link
+                      href={`${adminBasePath}/clients/${d.client_id}`}
+                      className="shrink-0 text-[10px] font-semibold text-[#1B3D72] hover:underline"
+                    >
+                      Open
+                    </Link>
+                  </li>
+                ))
+              )}
+            </ul>
+            <Link href={`${adminBasePath}/documents`} className="mt-2 block text-center text-[11px] font-semibold text-[#1B3D72] hover:underline">
+              Document center →
+            </Link>
+          </section>
+        </aside>
+      </div>
     </div>
   )
 }
