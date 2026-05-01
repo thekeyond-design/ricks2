@@ -7,7 +7,7 @@ const checklist = [
   "Apply migration 008 (scheduled_emails, precall_submissions, onboarding quote recovery + portal signup timestamps) in Supabase",
   "Apply pending SQL migrations (Realtime, audit insert, intake_snapshots + claim function) in Supabase",
   "Confirm SUPABASE_SERVICE_ROLE_KEY on server for intake API and admin jobs (never expose to browser)",
-  "Set CRON_SECRET on Vercel (cron calls /api/cron/email-automation with Authorization: Bearer …)",
+  "Set CRON_SECRET on Vercel (cron calls /api/cron/email-automation with Authorization: Bearer …). Hobby plan: one run per day (see vercel.json schedule).",
   "Set CALCOM_WEBHOOK_SECRET and point Cal.com webhooks to /api/webhooks/calcom (Bearer same secret)",
   "Confirm RESEND_API_KEY and RESEND_FROM_EMAIL for nurture, booking, abandonment, and post-filing email",
   "Optional: NEXT_PUBLIC_GOOGLE_REVIEW_URL for completion emails; GA / Meta IDs only load after marketing consent",
@@ -80,7 +80,7 @@ export default async function AdminSettingsPage() {
                 <span className="font-semibold text-foreground">{hasResendFrom ? "set" : "optional"}</span>
               </li>
               <li className="rounded-lg border border-border px-3 py-2">
-                CRON_SECRET (hourly automation):{" "}
+                CRON_SECRET (daily email queue on Hobby — see vercel.json):{" "}
                 <span className="font-semibold text-foreground">{hasCronSecret ? "set" : "optional"}</span>
               </li>
               <li className="rounded-lg border border-border px-3 py-2">

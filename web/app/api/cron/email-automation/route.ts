@@ -16,7 +16,8 @@ export async function GET(req: Request) {
   if (!secret) {
     return NextResponse.json({
       ok: true,
-      skipped: "CRON_SECRET is not set — add it in Vercel → Settings → Environment Variables, then redeploy. Vercel will send Authorization: Bearer <CRON_SECRET> on each cron run.",
+      skipped:
+        "CRON_SECRET is not set — add it in Vercel → Settings → Environment Variables, then redeploy. Vercel sends Authorization: Bearer <CRON_SECRET> on each cron invocation (see vercel.json; Hobby allows once per day).",
     })
   }
 
