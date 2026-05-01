@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { LeadMagnetCapture } from "@/components/home/lead-magnet-capture"
 
 export function SiteFooter() {
   return (
@@ -39,6 +40,10 @@ export function SiteFooter() {
               <li><Link href="/about" className="hover:text-primary-foreground transition-colors">About Us</Link></li>
             </ul>
           </div>
+        </div>
+
+        <div className="mt-10 border-t border-primary-foreground/20 pt-8">
+          <LeadMagnetCapture variant="footer" source="homepage_footer" />
         </div>
 
         <div className="mt-10 border-t border-primary-foreground/20 pt-6 flex flex-col sm:flex-row justify-between gap-4 text-xs text-primary-foreground/50">

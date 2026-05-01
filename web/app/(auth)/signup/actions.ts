@@ -37,13 +37,16 @@ export async function signUp(formData: FormData) {
     return { error: message }
   }
 
+  const siteBase = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? ""
+  const postConfirm = encodeURIComponent("/portal/dashboard?onboarding=1")
+
   const supabase = await createClient()
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: { full_name: fullName, role: "client", onboarding_quote_token: quoteToken.data },
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+      emailRedirectTo: `${siteBase}/auth/callback?next=${postConfirm}`,
     },
   })
 

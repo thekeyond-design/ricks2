@@ -122,6 +122,31 @@ export interface DiscoveryRundown {
   universal: string[]
 }
 
+export type ComplexityTier = "basic" | "standard" | "complex"
+
+const HEAVY_KEYS: readonly DiscoveryKey[] = [
+  "business",
+  "investments",
+  "marketplace",
+  "side_income",
+  "retirement",
+]
+
+/** Rough tier for quote UX — not a final fee quote. */
+export function estimateComplexityTier(keys: DiscoveryKey[]): ComplexityTier {
+  const n = keys.length
+  const heavy = keys.filter((k) => HEAVY_KEYS.includes(k)).length
+  if (n >= 7 || heavy >= 3) return "complex"
+  if (n >= 4 || heavy >= 1) return "standard"
+  return "basic"
+}
+
+export function complexityTierLabel(tier: ComplexityTier): string {
+  if (tier === "basic") return "Basic"
+  if (tier === "standard") return "Standard"
+  return "Complex"
+}
+
 export function buildDiscoveryRundown(keys: string[]): DiscoveryRundown {
   const valid = keys.filter(isDiscoveryKey)
   const blocks = valid.map((k) => KEY_RUNDOWNS[k])

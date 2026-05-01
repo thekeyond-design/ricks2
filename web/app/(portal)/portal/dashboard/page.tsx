@@ -18,6 +18,7 @@ import type { ReturnStatus, TaxReturn, Document, Message } from "@/types/databas
 import { TAX_RETURN_CLIENT_COLUMNS } from "@/lib/portal/tax-return-select"
 import { getTaxSeasonPublicContext } from "@/lib/tax-season"
 import { IntakeClaimBanner } from "@/components/portal/intake-claim-banner"
+import { PortalOnboardingWelcome } from "@/components/portal/portal-onboarding-welcome"
 
 const SERVICE_LABELS: Record<string, string> = {
   individual_tax: "Individual Tax Return",
@@ -29,7 +30,14 @@ const SERVICE_LABELS: Record<string, string> = {
   irs_notice:     "IRS Notice Response",
 }
 
-export default async function PortalDashboardPage() {
+export default async function PortalDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ onboarding?: string }>
+}) {
+  const sp = await searchParams
+  const showOnboardingWelcome = sp.onboarding === "1"
+
   const supabase = await createClient()
   const season = getTaxSeasonPublicContext()
 
@@ -135,6 +143,8 @@ export default async function PortalDashboardPage() {
 
   return (
     <div className="space-y-6">
+      {showOnboardingWelcome ? <PortalOnboardingWelcome /> : null}
+
       <section className="relative overflow-hidden rounded-2xl border border-navy/10 bg-gradient-to-br from-navy to-navy-dark px-6 py-6 text-white shadow-lg">
         <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gold/20 blur-2xl" aria-hidden />
         <div className="absolute -left-12 -bottom-16 h-44 w-44 rounded-full bg-white/10 blur-3xl" aria-hidden />

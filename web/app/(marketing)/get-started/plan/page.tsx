@@ -1,9 +1,14 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, ClipboardList, Sparkles } from "lucide-react"
+import { ArrowLeft, ClipboardList, Sparkles, ShieldCheck, FileCheck2, Lock } from "lucide-react"
 import { MarketingPageHeader } from "@/components/marketing/page-shell"
 import { IntakePersistPanel } from "@/components/marketing/intake-persist-panel"
-import { buildDiscoveryRundown, isDiscoveryKey } from "@/lib/discovery-rundown"
+import {
+  buildDiscoveryRundown,
+  complexityTierLabel,
+  estimateComplexityTier,
+  isDiscoveryKey,
+} from "@/lib/discovery-rundown"
 import { beginOnboardingCheckout } from "./actions"
 
 export const metadata = { title: "Your tax checklist | Rick Accounting" }
@@ -29,6 +34,8 @@ export default async function DiscoveryPlanPage({
   if (keys.length === 0) notFound()
 
   const rundown = buildDiscoveryRundown(keys)
+  const tier = estimateComplexityTier(rundown.keys)
+  const tierLabel = complexityTierLabel(tier)
   const keysCsv = rundown.keys.join(",")
   const depositCents = Number.parseInt(process.env.STRIPE_ONBOARDING_DEPOSIT_CENTS ?? "19900", 10)
   const consultationCents = Number.parseInt(process.env.STRIPE_CONSULTATION_CENTS ?? "4900", 10)
@@ -52,6 +59,57 @@ export default async function DiscoveryPlanPage({
         />
 
         <IntakePersistPanel situationKeys={rundown.keys} staffSummary={rundown.staffSummary} />
+
+        <section className="rounded-2xl border border-navy/15 bg-white p-5 shadow-sm md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Estimated complexity</p>
+              <p className="mt-1 text-lg font-bold text-navy">{tierLabel} tier</p>
+              <p className="mt-1 text-xs text-muted-foreground max-w-prose">
+                Based on how many topics you selected — not a final fee. Your preparer confirms scope after documents
+                are in the portal.
+              </p>
+            </div>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${
+                tier === "complex"
+                  ? "bg-amber-100 text-amber-900"
+                  : tier === "standard"
+                    ? "bg-navy/10 text-navy"
+                    : "bg-emerald-50 text-emerald-800"
+              }`}
+            >
+              {tierLabel}
+            </span>
+          </div>
+          <div className="mt-4 rounded-xl border border-border bg-muted/20 p-4 text-sm text-foreground/80">
+            <p className="font-semibold text-navy">Recommended path</p>
+            <p className="mt-2 leading-relaxed">
+              {tier === "complex" ? (
+                <>
+                  <strong className="text-foreground">Onboarding deposit</strong> is still the default path so we can
+                  reserve capacity and start document review. If you want a strategy conversation before committing
+                  fully, the <strong className="text-foreground">consultation</strong> is a lower-cost way to align on
+                  approach first.
+                </>
+              ) : tier === "standard" ? (
+                <>
+                  <strong className="text-foreground">Onboarding deposit</strong> fits most returns like yours — it is
+                  credited toward preparation work after you create your portal account. Choose{" "}
+                  <strong className="text-foreground">consultation</strong> if you prefer a paid planning call before
+                  locking in full prep.
+                </>
+              ) : (
+                <>
+                  <strong className="text-foreground">Onboarding deposit</strong> is the usual next step for a
+                  straightforward return — it credits toward work once you are in the portal.{" "}
+                  <strong className="text-foreground">Consultation</strong> stays available if you want a lighter
+                  touchpoint first.
+                </>
+              )}
+            </p>
+          </div>
+        </section>
 
         <section className="rounded-2xl border bg-white p-6 shadow-sm space-y-5">
           <div className="flex items-start gap-3">
@@ -108,6 +166,35 @@ export default async function DiscoveryPlanPage({
           <p className="mt-2 text-sm text-foreground/70">
             To begin work, choose a paid path below. You will accept terms in checkout and then continue to signup.
           </p>
+
+          <div className="mt-4 rounded-xl border border-gold/25 bg-gold-pale/25 p-4 text-sm text-foreground/85">
+            <p className="font-semibold text-navy">What you are paying for</p>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5">
+              <li>
+                <strong>Deposit</strong> is credited toward onboarding and preparation work after you create your
+                account — it is not a surprise add-on on top of your quote.
+              </li>
+              <li>
+                <strong>Consultation</strong> is a lower-cost strategy call to review complexity and map the best filing
+                path before full prep.
+              </li>
+            </ul>
+          </div>
+
+          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-foreground/75">
+            <li className="inline-flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5 text-gold shrink-0" aria-hidden />
+              Secure Stripe checkout
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-gold shrink-0" aria-hidden />
+              No hidden fees — pricing context upfront
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <FileCheck2 className="h-3.5 w-3.5 text-gold shrink-0" aria-hidden />
+              Written scope before substantive work
+            </li>
+          </ul>
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <form action={beginOnboardingCheckout} className="rounded-xl border border-gold/35 bg-gold-pale/30 p-4">
