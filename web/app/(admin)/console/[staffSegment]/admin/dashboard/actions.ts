@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { schedulePostServiceEmailsAfterReturnStatusChange } from "@/lib/post-service-email-queue"
 import { createClient } from "@/lib/supabase/server"
+import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import type { ReturnStatus } from "@/types/database"
 
 export async function updateReturnStatus(returnId: string, status: ReturnStatus) {
@@ -37,9 +38,10 @@ export async function updateReturnStatus(returnId: string, status: ReturnStatus)
     nextStatus: status,
   })
 
-  revalidatePath("/admin/dashboard")
-  revalidatePath("/admin/clients")
-  revalidatePath(`/admin/clients/${clientId}`)
+  const adminBase = getStaffAdminBasePath()
+  revalidatePath(`${adminBase}/dashboard`)
+  revalidatePath(`${adminBase}/clients`)
+  revalidatePath(`${adminBase}/clients/${clientId}`)
   revalidatePath("/portal/dashboard")
   revalidatePath("/portal/status")
 
@@ -54,6 +56,6 @@ export async function saveInternalNotes(returnId: string, notes: string) {
     .eq("id", returnId)
 
   if (error) return { error: error.message }
-  revalidatePath("/admin/clients")
+  revalidatePath(`${getStaffAdminBasePath()}/clients`)
   return { success: true }
 }

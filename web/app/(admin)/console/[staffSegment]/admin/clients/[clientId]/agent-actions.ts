@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
+import { staffAdminPage } from "@/lib/staff-console-path"
 
 function getServiceSummary(serviceType: string | null) {
   if (!serviceType) return "General advisory support"
@@ -133,8 +134,8 @@ export async function queueAgentRun(formData: FormData) {
     serviceType
   )
 
-  revalidatePath(`/admin/clients/${clientId}`)
-  revalidatePath("/admin/agents")
+  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+  revalidatePath(staffAdminPage("/agents"))
 }
 
 export async function approveAgentRun(formData: FormData) {
@@ -224,8 +225,8 @@ export async function approveAgentRun(formData: FormData) {
     } as never)
     .eq("id", runId)
 
-  revalidatePath(`/admin/clients/${clientId}`)
-  revalidatePath("/admin/agents")
+  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+  revalidatePath(staffAdminPage("/agents"))
   revalidatePath("/portal/messages")
   revalidatePath("/portal/dashboard")
 }
@@ -258,8 +259,8 @@ export async function rejectAgentRun(formData: FormData) {
     } as never)
     .eq("id", runId)
 
-  revalidatePath(`/admin/clients/${clientId}`)
-  revalidatePath("/admin/agents")
+  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+  revalidatePath(staffAdminPage("/agents"))
 }
 
 export async function rerunRejectedAgentRun(formData: FormData) {
@@ -334,6 +335,6 @@ export async function rerunRejectedAgentRun(formData: FormData) {
     serviceType
   )
 
-  revalidatePath(`/admin/clients/${clientId}`)
-  revalidatePath("/admin/agents")
+  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+  revalidatePath(staffAdminPage("/agents"))
 }

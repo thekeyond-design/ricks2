@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
+import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 
 type ScanStatus = "pending" | "clean" | "flagged"
 
@@ -21,8 +22,9 @@ export async function updateDocumentScanStatus(formData: FormData) {
     .eq("client_id", clientId)
 
   if (error) return
-  revalidatePath(`/admin/clients/${clientId}`)
-  revalidatePath("/admin/documents")
+  const adminBase = getStaffAdminBasePath()
+  revalidatePath(`${adminBase}/clients/${clientId}`)
+  revalidatePath(`${adminBase}/documents`)
 }
 
 export async function assignDocumentToReturn(formData: FormData) {
@@ -52,8 +54,9 @@ export async function assignDocumentToReturn(formData: FormData) {
     .eq("client_id", clientId)
 
   if (error) return
-  revalidatePath(`/admin/clients/${clientId}`)
-  revalidatePath("/admin/documents")
+  const adminBase = getStaffAdminBasePath()
+  revalidatePath(`${adminBase}/clients/${clientId}`)
+  revalidatePath(`${adminBase}/documents`)
 }
 
 export async function signDocumentDownload(documentId: string, clientId: string) {

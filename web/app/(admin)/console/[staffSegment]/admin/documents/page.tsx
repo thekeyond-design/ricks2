@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
-import { updateDocumentScanStatus } from "@/app/(admin)/admin/clients/[clientId]/document-actions"
+import { staffAdminPage } from "@/lib/staff-console-path"
+import { updateDocumentScanStatus } from "@/app/(admin)/console/[staffSegment]/admin/clients/[clientId]/document-actions"
 import { DocumentDownloadButton } from "@/components/admin/document-download-button"
 import { FileText, ShieldCheck, TriangleAlert, FolderOpen } from "lucide-react"
 
@@ -87,7 +88,7 @@ export default async function AdminDocumentsPage() {
                     </form>
                     <DocumentDownloadButton documentId={doc.id} clientId={doc.client_id} fileName={doc.file_name} />
                     <Link
-                      href={`/admin/clients/${doc.client_id}`}
+                      href={staffAdminPage(`/clients/${doc.client_id}`)}
                       className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-gold hover:text-gold"
                     >
                       <FolderOpen className="h-3.5 w-3.5" />

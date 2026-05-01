@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
+import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { ClientTable, type ClientRow } from "@/components/admin/client-table"
 import type { ReturnStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
@@ -8,6 +9,7 @@ export const metadata = { title: "Clients | Staff Dashboard" }
 
 export default async function AdminClientsPage() {
   const supabase = await createClient()
+  const adminBasePath = getStaffAdminBasePath()
 
   const [clientsRes, returnsRes, docsRes, msgsRes] = await Promise.all([
     supabase.from("clients").select("id, profile_id, entity_name, entity_type"),
@@ -88,7 +90,7 @@ export default async function AdminClientsPage() {
         <AdminStatCard icon={FileText} label="Uploaded docs" value={documents.length} />
         <AdminStatCard icon={MessageSquare} label="Unread client messages" value={messages.length} />
       </section>
-      <ClientTable rows={rows} />
+      <ClientTable rows={rows} adminBasePath={adminBasePath} />
     </div>
   )
 }

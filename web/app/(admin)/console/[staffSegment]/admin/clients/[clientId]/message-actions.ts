@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
+import { staffAdminPage } from "@/lib/staff-console-path"
 
 export async function sendStaffMessage(formData: FormData) {
   const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
@@ -33,8 +34,8 @@ export async function sendStaffMessage(formData: FormData) {
 
   if (error) return
 
-  revalidatePath(`/admin/clients/${clientId}`)
-  revalidatePath("/admin/dashboard")
+  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+  revalidatePath(staffAdminPage("/dashboard"))
   revalidatePath("/portal/messages")
   revalidatePath("/portal/dashboard")
 }

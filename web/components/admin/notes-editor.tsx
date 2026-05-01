@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { saveInternalNotes } from "@/app/(admin)/admin/dashboard/actions"
+import { saveInternalNotes } from "@/app/(admin)/console/[staffSegment]/admin/dashboard/actions"
 import { Loader2, Save } from "lucide-react"
 
 export function NotesEditor({ returnId, initialNotes }: { returnId: string; initialNotes: string | null }) {

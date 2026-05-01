@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { Download, Loader2 } from "lucide-react"
-import { signDocumentDownload } from "@/app/(admin)/admin/clients/[clientId]/document-actions"
+import { signDocumentDownload } from "@/app/(admin)/console/[staffSegment]/admin/clients/[clientId]/document-actions"
 
 export function DocumentDownloadButton({
   documentId,

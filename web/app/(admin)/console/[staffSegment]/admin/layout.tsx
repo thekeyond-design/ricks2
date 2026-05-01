@@ -1,19 +1,37 @@
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { AdminNav } from "@/components/admin/admin-nav"
 import { AdminActivityRealtime } from "@/components/admin/admin-activity-realtime"
+import { getStaffConsoleSegment, staffAdminPage, staffSignInUrl } from "@/lib/staff-console-path"
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function StaffAdminLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode
+  params: Promise<{ staffSegment: string }>
+}) {
+  const { staffSegment } = await params
+  let expected: string
+  try {
+    expected = getStaffConsoleSegment()
+  } catch {
+    notFound()
+  }
+  if (staffSegment !== expected) {
+    notFound()
+  }
+
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-  if (!user) redirect("/login")
+  if (!user) {
+    redirect(staffSignInUrl(staffAdminPage("/dashboard")))
+  }
 
-  const profileRes = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle()
+  const profileRes = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
 
   const profile = profileRes.data as { role: string } | null
   const metadataRole = user.user_metadata?.role ?? user.app_metadata?.role

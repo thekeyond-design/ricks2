@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
+import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { ClientTable, type ClientRow } from "@/components/admin/client-table"
 import { Users, Clock, FileCheck, AlertCircle } from "lucide-react"
 import type { ReturnStatus } from "@/types/database"
@@ -7,6 +8,7 @@ export const metadata = { title: "Staff Dashboard | Rick Accounting" }
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient()
+  const adminBasePath = getStaffAdminBasePath()
 
   const [clientsRes, returnsRes, docsRes, msgsRes] = await Promise.all([
     supabase.from("clients").select("id, profile_id, entity_name, entity_type"),
@@ -91,7 +93,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* client table */}
-      <ClientTable rows={rows} />
+      <ClientTable rows={rows} adminBasePath={adminBasePath} />
     </div>
   )
 }

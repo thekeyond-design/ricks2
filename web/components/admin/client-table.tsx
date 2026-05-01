@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useTransition } from "react"
-import { updateReturnStatus } from "@/app/(admin)/admin/dashboard/actions"
+import { updateReturnStatus } from "@/app/(admin)/console/[staffSegment]/admin/dashboard/actions"
 import type { ReturnStatus } from "@/types/database"
 import { AlertCircle, FileText, MessageSquare, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -75,7 +75,7 @@ function StatusSelect({ returnId, current }: { returnId: string; current: Return
   )
 }
 
-export function ClientTable({ rows }: { rows: ClientRow[] }) {
+export function ClientTable({ rows, adminBasePath }: { rows: ClientRow[]; adminBasePath: string }) {
   if (!rows.length) {
     return (
       <div className="rounded-xl border bg-white p-12 text-center text-sm text-muted-foreground">
@@ -149,7 +149,7 @@ export function ClientTable({ rows }: { rows: ClientRow[] }) {
               </td>
               <td className="px-4 py-3 text-right">
                 <Link
-                  href={`/admin/clients/${row.clientId}`}
+                  href={`${adminBasePath}/clients/${row.clientId}`}
                   className="inline-flex items-center gap-1 text-xs font-medium text-gold hover:underline"
                 >
                   Open <ChevronRight className="w-3.5 h-3.5" />

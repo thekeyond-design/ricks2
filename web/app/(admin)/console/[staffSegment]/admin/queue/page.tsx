@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
+import { staffAdminPage } from "@/lib/staff-console-path"
 import type { ReturnStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
 import { AlertCircle, Clock3, FileCheck } from "lucide-react"
@@ -77,7 +78,7 @@ function QueueColumn({
           <p className="rounded-lg border border-dashed px-3 py-4 text-xs text-muted-foreground">No items in this queue.</p>
         ) : (
           rows.map((row) => (
-            <Link key={row.id} href={`/admin/clients/${row.client_id}`} className="block rounded-lg border px-3 py-3 hover:border-gold transition-colors">
+            <Link key={row.id} href={staffAdminPage(`/clients/${row.client_id}`)} className="block rounded-lg border px-3 py-3 hover:border-gold transition-colors">
               <p className="text-xs font-semibold text-foreground">
                 {row.tax_year} · {row.service_type.replace("_", " ")}
               </p>

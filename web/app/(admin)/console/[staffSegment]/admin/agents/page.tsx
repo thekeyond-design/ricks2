@@ -2,6 +2,7 @@ import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import type { AgentRunStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
+import { staffAdminPage } from "@/lib/staff-console-path"
 import { Bot, CheckCircle2, Clock3 } from "lucide-react"
 
 export const metadata = { title: "Agents | Staff Dashboard" }
@@ -98,7 +99,7 @@ export default async function AdminAgentsPage() {
                   ) : null}
                 </div>
                 <Link
-                  href={`/admin/clients/${run.client_id}`}
+                  href={staffAdminPage(`/clients/${run.client_id}`)}
                   className="shrink-0 self-start rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-gold hover:text-gold transition-colors"
                 >
                   Open client

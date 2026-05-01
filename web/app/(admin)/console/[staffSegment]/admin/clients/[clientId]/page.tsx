@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server"
 import { NotesEditor } from "@/components/admin/notes-editor"
 import { ClientFolderFlash } from "@/components/admin/client-folder-flash"
 import { DocumentDownloadButton } from "@/components/admin/document-download-button"
-import { updateReturnStatus } from "@/app/(admin)/admin/dashboard/actions"
+import { updateReturnStatus } from "@/app/(admin)/console/[staffSegment]/admin/dashboard/actions"
+import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { sendStaffMessage } from "./message-actions"
 import { createTaxReturn } from "./return-actions"
 import { updateDocumentScanStatus, assignDocumentToReturn } from "./document-actions"
@@ -138,15 +139,16 @@ export default async function ClientFolderPage({
   const defaultServiceType = activeReturn?.service_type ?? "individual_tax"
 
   const currentTaxYear = new Date().getFullYear() - 1
+  const adminBase = getStaffAdminBasePath()
 
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Link href="/admin/clients" className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
+        <Link href={`${adminBase}/clients`} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="w-4 h-4" /> All clients
         </Link>
         <span className="text-muted-foreground/50 hidden sm:inline">·</span>
-        <Link href="/admin/dashboard" className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
+        <Link href={`${adminBase}/dashboard`} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
           Dashboard
         </Link>
       </div>

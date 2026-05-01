@@ -6,14 +6,19 @@ import { createClient } from "@/lib/supabase/client"
 import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 
-const adminLinks = [
-  { label: "Dashboard", href: "/admin/dashboard" },
-  { label: "Clients", href: "/admin/clients" },
-  { label: "Queue", href: "/admin/queue" },
-  { label: "Agents", href: "/admin/agents" },
-  { label: "Documents", href: "/admin/documents" },
-  { label: "Settings", href: "/admin/settings" },
+const adminLinkSuffixes = [
+  { label: "Dashboard", suffix: "/dashboard" },
+  { label: "Clients", suffix: "/clients" },
+  { label: "Queue", suffix: "/queue" },
+  { label: "Agents", suffix: "/agents" },
+  { label: "Documents", suffix: "/documents" },
+  { label: "Settings", suffix: "/settings" },
 ]
+
+function staffAdminBaseFromPathname(pathname: string): string {
+  const m = pathname.match(/^(\/console\/[^/]+\/admin)(?=\/|$)/)
+  return m?.[1] ?? ""
+}
 
 function linkClass(pathname: string, href: string) {
   const active = pathname === href || pathname.startsWith(`${href}/`)
@@ -28,6 +33,7 @@ function linkClass(pathname: string, href: string) {
 export function AdminNav({ user }: { user: User }) {
   const router = useRouter()
   const pathname = usePathname()
+  const adminBase = staffAdminBaseFromPathname(pathname)
 
   async function handleSignOut() {
     const supabase = createClient()
@@ -44,11 +50,14 @@ export function AdminNav({ user }: { user: User }) {
       </div>
 
       <nav className="flex-1 space-y-0.5 p-3">
-        {adminLinks.map((link) => (
-          <Link key={link.href} href={link.href} className={linkClass(pathname, link.href)}>
-            {link.label}
-          </Link>
-        ))}
+        {adminLinkSuffixes.map((link) => {
+          const href = `${adminBase}${link.suffix}`
+          return (
+            <Link key={link.suffix} href={href} className={linkClass(pathname, href)}>
+              {link.label}
+            </Link>
+          )
+        })}
       </nav>
 
       <div className="border-t border-primary-foreground/20 p-4">
