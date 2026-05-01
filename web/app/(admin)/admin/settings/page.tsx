@@ -4,8 +4,12 @@ import { ShieldCheck, LockKeyhole, AlertTriangle, ServerCog } from "lucide-react
 export const metadata = { title: "Settings | Staff Dashboard" }
 
 const checklist = [
+  "Apply migration 008 (scheduled_emails, precall_submissions, onboarding quote recovery + portal signup timestamps) in Supabase",
   "Apply pending SQL migrations (Realtime, audit insert, intake_snapshots + claim function) in Supabase",
   "Confirm SUPABASE_SERVICE_ROLE_KEY on server for intake API and admin jobs (never expose to browser)",
+  "Set CRON_SECRET on Vercel (cron calls /api/cron/email-automation with Authorization: Bearer …)",
+  "Set CALCOM_WEBHOOK_SECRET and point Cal.com webhooks to /api/webhooks/calcom (Bearer same secret)",
+  "Confirm RESEND_API_KEY and RESEND_FROM_EMAIL for nurture, booking, and abandonment email",
   "Confirm staff/admin MFA is enabled",
   "Review user roles and least-privilege access",
   "Validate secure upload notices on client-facing pages",
@@ -18,6 +22,9 @@ export default async function AdminSettingsPage() {
   const hasServiceRole = !!process.env.SUPABASE_SERVICE_ROLE_KEY
   const hasPublicSupabase = !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   const hasResend = !!process.env.RESEND_API_KEY
+  const hasResendFrom = !!process.env.RESEND_FROM_EMAIL?.trim()
+  const hasCronSecret = !!process.env.CRON_SECRET?.trim()
+  const hasCalWebhook = !!process.env.CALCOM_WEBHOOK_SECRET?.trim()
 
   return (
     <div className="space-y-6">
@@ -62,7 +69,19 @@ export default async function AdminSettingsPage() {
                 <span className="font-semibold text-foreground">{hasServiceRole ? "set" : "missing"}</span>
               </li>
               <li className="rounded-lg border border-border px-3 py-2">
-                Resend: <span className="font-semibold text-foreground">{hasResend ? "set" : "optional"}</span>
+                Resend API: <span className="font-semibold text-foreground">{hasResend ? "set" : "optional"}</span>
+              </li>
+              <li className="rounded-lg border border-border px-3 py-2">
+                Resend from address:{" "}
+                <span className="font-semibold text-foreground">{hasResendFrom ? "set" : "optional"}</span>
+              </li>
+              <li className="rounded-lg border border-border px-3 py-2">
+                CRON_SECRET (hourly automation):{" "}
+                <span className="font-semibold text-foreground">{hasCronSecret ? "set" : "optional"}</span>
+              </li>
+              <li className="rounded-lg border border-border px-3 py-2">
+                Cal.com webhook secret:{" "}
+                <span className="font-semibold text-foreground">{hasCalWebhook ? "set" : "optional"}</span>
               </li>
             </ul>
           </div>

@@ -162,6 +162,32 @@ export interface OnboardingQuote {
   stripe_checkout_session_id: string | null
   stripe_payment_intent_id: string | null
   paid_at: string | null
+  recovery_email: string | null
+  portal_signup_at: string | null
+  created_at: string
+}
+
+export type ScheduledEmailStatus = "pending" | "sent" | "failed" | "cancelled"
+
+export interface ScheduledEmail {
+  id: string
+  template_key: string
+  to_email: string
+  idempotency_key: string
+  run_at: string
+  status: ScheduledEmailStatus
+  payload: Record<string, unknown>
+  last_error: string | null
+  sent_at: string | null
+  created_at: string
+}
+
+export interface PrecallSubmission {
+  id: string
+  email: string
+  full_name: string | null
+  goals: string
+  source: string
   created_at: string
 }
 
@@ -271,6 +297,18 @@ export interface Database {
         Row: LeadMagnetCapture
         Insert: Partial<LeadMagnetCapture>
         Update: Partial<LeadMagnetCapture>
+        Relationships: []
+      }
+      scheduled_emails: {
+        Row: ScheduledEmail
+        Insert: Partial<ScheduledEmail>
+        Update: Partial<ScheduledEmail>
+        Relationships: []
+      }
+      precall_submissions: {
+        Row: PrecallSubmission
+        Insert: Partial<PrecallSubmission>
+        Update: Partial<PrecallSubmission>
         Relationships: []
       }
     }

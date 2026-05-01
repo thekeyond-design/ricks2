@@ -3,6 +3,7 @@
 import { z } from "zod"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { cancelPendingForQuoteToken } from "@/lib/scheduled-email-queue"
 import { redirect } from "next/navigation"
 
 export async function signUp(formData: FormData) {
@@ -51,6 +52,17 @@ export async function signUp(formData: FormData) {
       return { error: "An account with this email already exists. Try signing in." }
     }
     return { error: error.message }
+  }
+
+  try {
+    const admin = createAdminClient()
+    await admin
+      .from("onboarding_quotes")
+      .update({ portal_signup_at: new Date().toISOString() } as never)
+      .eq("quote_token", quoteToken.data)
+    await cancelPendingForQuoteToken(admin, quoteToken.data)
+  } catch {
+    /* follow-up emails may still be cancelled on next cron if column missing */
   }
 
   redirect("/signup/confirm")

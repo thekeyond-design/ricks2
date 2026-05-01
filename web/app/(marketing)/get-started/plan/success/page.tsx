@@ -3,6 +3,10 @@ import { notFound } from "next/navigation"
 import { CheckCircle2, CreditCard } from "lucide-react"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getStripeServerClient } from "@/lib/stripe/server"
+import {
+  cancelPendingAbandonQuoteForToken,
+  enqueuePaidNoSignupReminders,
+} from "@/lib/scheduled-email-queue"
 import { MarketingPageHeader } from "@/components/marketing/page-shell"
 
 export const metadata = { title: "Payment received | Rick Accounting" }
@@ -39,6 +43,9 @@ export default async function PlanCheckoutSuccessPage({
   const session = await stripe.checkout.sessions.retrieve(sessionId)
   const metadataToken = session.metadata?.quote_token
   const isPaid = session.payment_status === "paid" && metadataToken === quoteToken
+  const payerEmail =
+    session.customer_details?.email ??
+    (typeof session.customer_email === "string" ? session.customer_email : null)
 
   if (isPaid && quote.status !== "paid") {
     const paymentIntentId =
@@ -52,8 +59,23 @@ export default async function PlanCheckoutSuccessPage({
         status: "paid",
         stripe_payment_intent_id: paymentIntentId,
         paid_at: new Date().toISOString(),
+        recovery_email: payerEmail ? payerEmail.toLowerCase() : null,
       } as never)
       .eq("id", quote.id)
+  }
+
+  if (isPaid) {
+    await cancelPendingAbandonQuoteForToken(admin, quote.quote_token)
+    if (payerEmail) {
+      try {
+        await enqueuePaidNoSignupReminders(admin, {
+          quoteToken: quote.quote_token,
+          email: payerEmail,
+        })
+      } catch {
+        /* non-blocking — cron may still pick up manual follow-up */
+      }
+    }
   }
 
   if (!isPaid) {

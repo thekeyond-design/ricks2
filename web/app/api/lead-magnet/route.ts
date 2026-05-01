@@ -3,6 +3,7 @@ import { z } from "zod"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { clientIpFromRequest } from "@/lib/intake-snapshot-rate-limit"
 import { leadMagnetRateLimitOk } from "@/lib/lead-magnet-rate-limit"
+import { enqueueLeadNurtureSequence } from "@/lib/scheduled-email-queue"
 
 const bodySchema = z.object({
   email: z.string().trim().email().max(320),
@@ -38,18 +39,34 @@ export async function POST(req: Request) {
 
   try {
     const admin = createAdminClient()
-    const { error } = await admin.from("lead_magnet_captures").insert({
-      email: email.toLowerCase(),
-      full_name: full_name ?? null,
-      magnet_key,
-      source: source ?? "homepage",
-      consent: true,
-      ip_address: ip,
-      user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
-    } as never)
+    const { data: row, error } = await admin
+      .from("lead_magnet_captures")
+      .insert({
+        email: email.toLowerCase(),
+        full_name: full_name ?? null,
+        magnet_key,
+        source: source ?? "homepage",
+        consent: true,
+        ip_address: ip,
+        user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
+      } as never)
+      .select("id, created_at")
+      .single()
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error || !row) {
+      return NextResponse.json({ error: error?.message ?? "Insert failed" }, { status: 500 })
+    }
+
+    const cap = row as { id: string; created_at: string }
+    try {
+      await enqueueLeadNurtureSequence(admin, {
+        captureId: cap.id,
+        email: email.toLowerCase(),
+        fullName: full_name ?? null,
+        createdAt: cap.created_at,
+      })
+    } catch {
+      /* nurture is best-effort; capture row is already stored */
     }
 
     return NextResponse.json({ ok: true, downloadUrl: DOWNLOADS[magnet_key] })
