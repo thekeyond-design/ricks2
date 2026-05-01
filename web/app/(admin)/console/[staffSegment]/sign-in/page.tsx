@@ -58,25 +58,30 @@ export default async function StaffConsoleSignInPage({
       : fallback
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 px-4 py-12">
-      <div className="w-full max-w-sm rounded-2xl border bg-white p-8 shadow-sm">
-        <h1 className="text-xl font-bold text-navy">Staff console</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B1120] px-4 py-12">
+      <div className="w-full max-w-sm rounded-2xl border border-slate-700/60 bg-[#0F172A] p-8 shadow-2xl">
+        <div className="mb-6 flex justify-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-600/80 bg-slate-800/80 text-sm font-bold tracking-tight text-white">
+            RA
+          </div>
+        </div>
+        <h1 className="text-center font-display text-2xl font-normal text-white">Staff console</h1>
+        <p className="mt-2 text-center text-sm text-slate-400">
           Use the private console URL you were given. This page is not linked from the public client flow.
         </p>
-        <div className="mt-6">
-          <LoginForm redirectTo={redirectTo} />
+        <div className="mt-8">
+          <LoginForm redirectTo={redirectTo} appearance="dark" />
         </div>
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          <Link href="/login" className="font-semibold text-navy hover:text-gold">
+        <p className="mt-6 text-center text-xs text-slate-500">
+          <Link href="/login" className="font-semibold text-[#C4A574] hover:text-[#D4AF6A]">
             Client portal login
           </Link>
           {" · "}
-          <Link href="/" className="underline underline-offset-2">
+          <Link href="/" className="underline underline-offset-2 hover:text-slate-300">
             Home
           </Link>
         </p>
-        <p className="mt-4 text-center text-[11px] text-muted-foreground">
+        <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-500">
           Staff and admin access is assigned in the database — you cannot elevate privileges by signing up as a
           client.
         </p>

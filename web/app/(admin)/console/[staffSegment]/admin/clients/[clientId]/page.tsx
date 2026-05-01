@@ -1,28 +1,16 @@
 import { notFound } from "next/navigation"
-import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { NotesEditor } from "@/components/admin/notes-editor"
 import { ClientFolderFlash } from "@/components/admin/client-folder-flash"
-import { DocumentDownloadButton } from "@/components/admin/document-download-button"
 import { updateReturnStatus } from "@/app/(admin)/console/[staffSegment]/admin/dashboard/actions"
 import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { sendStaffMessage } from "./message-actions"
 import { createTaxReturn } from "./return-actions"
-import { updateDocumentScanStatus, assignDocumentToReturn } from "./document-actions"
 import { queueAgentRun, approveAgentRun, rejectAgentRun, rerunRejectedAgentRun } from "./agent-actions"
-import {
-  ArrowLeft,
-  User,
-  FileText,
-  Calendar,
-  Building2,
-  AlertCircle,
-  MessageSquare,
-  Bot,
-  Sparkles,
-  ClipboardList,
-} from "lucide-react"
+import { Calendar, MessageSquare, Bot, Sparkles, ClipboardList } from "lucide-react"
 import type { ReturnStatus, Message, AgentRun, AgentRunStatus } from "@/types/database"
+import { ClientDigitalFolder, type ClientTimelineEvent } from "@/components/admin/client-digital-folder"
+import { ClientFolderDocumentsPanel } from "@/components/admin/client-folder-documents-panel"
 
 const STATUS_OPTIONS: { value: ReturnStatus; label: string }[] = [
   { value: "received",      label: "Received" },
@@ -43,12 +31,6 @@ const SERVICE_LABELS: Record<string, string> = {
   irs_notice:     "IRS Notice Response",
 }
 
-const SCAN_LABELS: Record<string, { label: string; color: string }> = {
-  pending: { label: "Processing",    color: "bg-muted text-muted-foreground" },
-  clean:   { label: "Received",      color: "bg-emerald-50 text-emerald-700" },
-  flagged: { label: "Review needed", color: "bg-red-50 text-red-700" },
-}
-
 const AGENT_STATUS_LABELS: Record<AgentRunStatus, string> = {
   draft: "Draft",
   queued: "Queued",
@@ -63,6 +45,20 @@ function formatBytes(bytes: number) {
   if (bytes < 1024)        return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+function buildAtAGlance(
+  returns: { status: ReturnStatus }[],
+  documents: { scan_status: string }[]
+): string {
+  const r = returns[0]
+  if (!r) return "New folder — create a return to start tracking status and documents."
+  if (r.status === "missing_items") return "Awaiting items from the client before prep can continue."
+  if (r.status === "in_review") return "Return is in internal review."
+  if (r.status === "ready_to_sign") return "Ready for client signature."
+  const flagged = documents.filter((d) => d.scan_status === "flagged").length
+  if (flagged > 0) return `${flagged} document(s) flagged for staff scan review.`
+  return `Current return status: ${r.status.replace(/_/g, " ")}.`
 }
 
 export default async function ClientFolderPage({
@@ -101,7 +97,7 @@ export default async function ClientFolderPage({
       .select("id, status, tax_return_id, input_payload, output_payload, error_message, created_at, updated_at")
       .eq("client_id", clientId)
       .order("created_at", { ascending: false })
-      .limit(8),
+      .limit(24),
     supabase
       .from("intake_snapshots")
       .select("id, situation_keys, staff_summary, created_at, profile_id")
@@ -141,53 +137,67 @@ export default async function ClientFolderPage({
   const currentTaxYear = new Date().getFullYear() - 1
   const adminBase = getStaffAdminBasePath()
 
-  return (
-    <div className="space-y-6 max-w-4xl">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Link href={`${adminBase}/clients`} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="w-4 h-4" /> All clients
-        </Link>
-        <span className="text-muted-foreground/50 hidden sm:inline">·</span>
-        <Link href={`${adminBase}/dashboard`} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
-          Dashboard
-        </Link>
-      </div>
+  const atAGlance = buildAtAGlance(returns, documents)
 
+  const timeline: ClientTimelineEvent[] = [
+    ...documents.map((d) => ({
+      kind: "document" as const,
+      id: d.id,
+      at: d.created_at,
+      file_name: d.file_name,
+      subtitle: `${formatBytes(d.file_size)} · ${d.scan_status}`,
+      scan_status: d.scan_status,
+      mime_type: d.mime_type,
+    })),
+    ...messages.map((m) => ({
+      kind: "message" as const,
+      id: m.id,
+      at: m.created_at,
+      sender_role: m.sender_role,
+      body: m.body,
+    })),
+    ...agentRuns.map((r) => {
+      const input = (r.input_payload ?? {}) as Record<string, unknown>
+      const goal = typeof input.taskGoal === "string" ? input.taskGoal : "Agent run"
+      return {
+        kind: "agent" as const,
+        id: r.id,
+        at: r.updated_at ?? r.created_at,
+        status: r.status,
+        goal,
+      }
+    }),
+  ]
+
+  const agentLogicRuns = agentRuns.map((r) => ({
+    id: r.id,
+    created_at: r.created_at,
+    status: r.status,
+    input_payload: (r.input_payload ?? null) as Record<string, unknown> | null,
+    output_payload: (r.output_payload ?? null) as Record<string, unknown> | null,
+    error_message: r.error_message,
+  }))
+
+  return (
+    <div className="space-y-6">
       <ClientFolderFlash returnCreated={sp.returnCreated} returnError={sp.returnError} />
 
-      {/* client header */}
-      <div className="rounded-xl border bg-white p-6 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-navy text-white font-bold text-lg">
-              {(profile?.full_name ?? "?")[0].toUpperCase()}
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-navy">{profile?.full_name ?? "Unknown Client"}</h1>
-              <div className="flex flex-wrap gap-3 mt-1 text-sm text-muted-foreground">
-                {client.entity_type && (
-                  <span className="flex items-center gap-1 capitalize">
-                    {client.entity_type === "individual" ? <User className="w-3.5 h-3.5" /> : <Building2 className="w-3.5 h-3.5" />}
-                    {client.entity_type}
-                  </span>
-                )}
-                {client.entity_name && <span>{client.entity_name}</span>}
-                {profile?.phone && <span>{profile.phone}</span>}
-                {client.primary_state && (
-                  <span className="flex items-center gap-1">
-                    <span className="text-xs bg-muted px-1.5 py-0.5 rounded">{client.primary_state}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="text-right text-xs text-muted-foreground">
-            <p>{documents.length} document{documents.length !== 1 ? "s" : ""}</p>
-            <p>{returns.length} return{returns.length !== 1 ? "s" : ""}</p>
-          </div>
-        </div>
-      </div>
-
+      <ClientDigitalFolder
+        clientId={clientId}
+        adminBase={adminBase}
+        sidebar={{
+          displayName: profile?.full_name ?? "Unknown Client",
+          entityType: client.entity_type,
+          entityName: client.entity_name,
+          phone: profile?.phone ?? null,
+          primaryState: client.primary_state,
+          atAGlance,
+          docCount: documents.length,
+          returnCount: returns.length,
+        }}
+        timeline={timeline}
+        agentLogicRuns={agentLogicRuns}
+      >
       <section className="rounded-xl border bg-white p-5 shadow-sm space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -292,83 +302,12 @@ export default async function ClientFolderPage({
         )}
       </section>
 
-      {/* documents */}
-      <section>
-        <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-          <FileText className="w-4 h-4 text-muted-foreground" /> Uploaded Documents
-        </h2>
-        {documents.length === 0 ? (
-          <div className="rounded-xl border border-dashed bg-muted/20 p-8 text-center">
-            <AlertCircle className="w-6 h-6 text-amber-500 mx-auto mb-2" />
-            <p className="text-sm font-medium text-foreground">No documents uploaded yet</p>
-            <p className="text-xs text-muted-foreground mt-1">Client has not submitted any files.</p>
-          </div>
-        ) : (
-          <div className="rounded-xl border bg-white shadow-sm divide-y">
-            {documents.map((doc) => {
-              const badge = SCAN_LABELS[doc.scan_status] ?? SCAN_LABELS.pending
-              return (
-                <div key={doc.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex gap-3 min-w-0">
-                    <FileText className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground truncate">{doc.file_name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatBytes(doc.file_size)} · {new Date(doc.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${badge.color}`}>{badge.label}</span>
-                    <form action={updateDocumentScanStatus} className="flex items-center gap-1">
-                      <input type="hidden" name="documentId" value={doc.id} />
-                      <input type="hidden" name="clientId" value={clientId} />
-                      <label className="sr-only" htmlFor={`scan-${doc.id}`}>
-                        Scan status
-                      </label>
-                      <select
-                        id={`scan-${doc.id}`}
-                        name="scanStatus"
-                        defaultValue={doc.scan_status}
-                        onChange={(e) => (e.target.form as HTMLFormElement).requestSubmit()}
-                        className="rounded-md border border-border bg-white px-2 py-1 text-[11px] font-medium"
-                      >
-                        <option value="pending">Processing</option>
-                        <option value="clean">Received</option>
-                        <option value="flagged">Review needed</option>
-                      </select>
-                    </form>
-                    <form action={assignDocumentToReturn} className="flex flex-wrap items-center gap-1">
-                      <input type="hidden" name="documentId" value={doc.id} />
-                      <input type="hidden" name="clientId" value={clientId} />
-                      <select
-                        name="taxReturnId"
-                        defaultValue={doc.tax_return_id ?? ""}
-                        className="max-w-[200px] rounded-md border border-border bg-white px-2 py-1 text-[11px] font-medium"
-                        aria-label="Link to return"
-                      >
-                        <option value="">Unassigned</option>
-                        {returns.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.tax_year} · {SERVICE_LABELS[r.service_type] ?? r.service_type}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="submit"
-                        className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-foreground hover:border-gold"
-                      >
-                        Link
-                      </button>
-                    </form>
-                    <DocumentDownloadButton documentId={doc.id} clientId={clientId} fileName={doc.file_name} />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </section>
+      <ClientFolderDocumentsPanel
+        clientId={clientId}
+        documents={documents}
+        returns={returns}
+        serviceLabels={SERVICE_LABELS}
+      />
 
       <section>
         <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
@@ -705,6 +644,7 @@ export default async function ClientFolderPage({
           )}
         </div>
       </section>
+      </ClientDigitalFolder>
     </div>
   )
 }

@@ -49,30 +49,34 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </p>
       </div>
 
-      {/* ── Right panel ── */}
-      <div className="flex flex-col min-h-screen">
+      {/* ── Right panel (dark, matches staff console) ── */}
+      <div className="flex min-h-screen flex-col bg-[#0B1120]">
         {/* Mobile logo */}
-        <div className="lg:hidden flex items-center gap-2.5 px-6 pt-6 pb-4 border-b border-border">
+        <div className="flex items-center gap-2.5 border-b border-slate-800 px-6 pb-4 pt-6 lg:hidden">
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded bg-navy text-white text-xs font-bold">
+            <div className="flex h-7 w-7 items-center justify-center rounded bg-white/10 text-xs font-bold text-white">
               RA
             </div>
-            <span className="text-sm font-bold text-navy">Rick Accounting Inc.</span>
+            <span className="text-sm font-bold text-white">Rick Accounting Inc.</span>
           </Link>
         </div>
 
-        <div className="flex-1 flex items-center justify-center px-6 py-12">
+        <div className="flex flex-1 items-center justify-center px-6 py-12">
           <div className="w-full max-w-sm">
             {children}
           </div>
         </div>
 
         <div className="px-6 pb-6 text-center">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-slate-500">
             Need help?{" "}
-            <a href="tel:+1" className="text-navy underline underline-offset-2">Call our office</a>
+            <a href="tel:+1" className="text-slate-300 underline underline-offset-2 hover:text-white">
+              Call our office
+            </a>
             {" · "}
-            <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-slate-300">
+              Privacy Policy
+            </Link>
           </p>
         </div>
       </div>

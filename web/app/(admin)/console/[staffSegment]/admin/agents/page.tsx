@@ -3,7 +3,10 @@ import { createClient } from "@/lib/supabase/server"
 import type { AgentRunStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
 import { staffAdminPage } from "@/lib/staff-console-path"
-import { Bot, CheckCircle2, Clock3 } from "lucide-react"
+import { Bot, CheckCircle2, Clock3, ArrowUpRight } from "lucide-react"
+import { EmptyWorkspaceState } from "@/components/admin/empty-workspace-state"
+import { cn } from "@/lib/utils"
+import { ActorAvatar, StatusDotLabel, Tabular } from "@/components/admin/table-ui"
 
 export const metadata = { title: "Agents | Staff Dashboard" }
 
@@ -15,6 +18,19 @@ const STATUS_LABELS: Record<AgentRunStatus, string> = {
   failed: "Failed",
   approved: "Approved",
   rejected: "Rejected",
+}
+
+function agentStatusLook(status: AgentRunStatus) {
+  const map: Record<AgentRunStatus, { dot: string; soft: string; text: string }> = {
+    draft:     { dot: "bg-slate-400",    soft: "bg-slate-500/10",    text: "text-slate-800" },
+    queued:    { dot: "bg-amber-500",    soft: "bg-amber-500/12",    text: "text-amber-950/90" },
+    running:   { dot: "bg-emerald-500",  soft: "bg-emerald-600/10",  text: "text-emerald-950/90" },
+    completed: { dot: "bg-sky-600",      soft: "bg-sky-600/10",      text: "text-sky-950/90" },
+    failed:    { dot: "bg-rose-600",     soft: "bg-rose-500/12",     text: "text-rose-950/90" },
+    approved:  { dot: "bg-emerald-600",  soft: "bg-emerald-600/10",  text: "text-emerald-950/90" },
+    rejected:  { dot: "bg-amber-700",    soft: "bg-amber-500/12",    text: "text-amber-950/90" },
+  }
+  return map[status]
 }
 
 export default async function AdminAgentsPage() {
@@ -37,7 +53,9 @@ export default async function AdminAgentsPage() {
     updated_at: string
   }[]
 
-  const queuedOrRunning = runs.filter((r) => r.status === "queued" || r.status === "running").length
+  const queued = runs.filter((r) => r.status === "queued").length
+  const running = runs.filter((r) => r.status === "running").length
+  const queuedOrRunning = queued + running
   const completed = runs.filter((r) => r.status === "completed").length
   const approved = runs.filter((r) => r.status === "approved").length
 
@@ -50,63 +68,161 @@ export default async function AdminAgentsPage() {
       />
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <AdminStatCard icon={Clock3} label="Queued or running" value={queuedOrRunning} />
+        <article className="rounded-xl border border-[#F3F4F6] bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+          <div className="mb-2 flex items-center gap-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <Clock3 className="h-4 w-4" />
+            </span>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Queued or running</p>
+          </div>
+          <div className="flex items-end gap-4">
+            <p className="text-4xl font-semibold tabular-nums leading-none text-slate-800">{queuedOrRunning}</p>
+            <div className="space-y-1.5 pb-0.5">
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span className="relative inline-flex h-2.5 w-2.5">
+                  <span className={cn("absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-55", queued > 0 ? "animate-ping" : "")} />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
+                </span>
+                <span className="tabular-nums">Queued: {queued}</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span className="relative inline-flex h-2.5 w-2.5">
+                  <span className={cn("absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-55", running > 0 ? "animate-ping" : "")} />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                </span>
+                <span className="tabular-nums">Running: {running}</span>
+              </div>
+            </div>
+          </div>
+        </article>
         <AdminStatCard icon={Bot} label="Completed pending review" value={completed} />
         <AdminStatCard icon={CheckCircle2} label="Approved runs" value={approved} />
       </section>
 
-      <section className="rounded-2xl border bg-white shadow-sm divide-y">
+      <section className="overflow-hidden rounded-xl border border-[#F3F4F6] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
         {runs.length === 0 ? (
-          <p className="px-4 py-8 text-sm text-muted-foreground">No agent runs yet.</p>
+          <div className="px-4 py-6">
+            <EmptyWorkspaceState
+              icon={Bot}
+              title="No agent runs yet"
+              subtitle="Automated workflows will appear here once a client intake reaches a runnable stage."
+            />
+          </div>
         ) : (
-          runs.map((run) => {
-            const input = run.input_payload ?? {}
-            const output = run.output_payload ?? null
-            const goal = typeof input.taskGoal === "string" ? input.taskGoal : "Agent run"
-            const summary = typeof output?.summary === "string" ? output.summary : null
-            const snap = output?.intake_snapshot as { documentCount?: number } | undefined
-            const rejectReason = typeof output?.rejection_reason === "string" ? output.rejection_reason : null
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[#F3F4F6] bg-slate-50/80">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Task</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Timeline</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Run by</th>
+                <th className="px-6 py-3 w-14" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {runs.map((run) => {
+                const input = run.input_payload ?? {}
+                const output = run.output_payload ?? null
+                const goal = typeof input.taskGoal === "string" ? input.taskGoal : "Agent run"
+                const summary = typeof output?.summary === "string" ? output.summary : null
+                const snap = output?.intake_snapshot as { documentCount?: number } | undefined
+                const rejectReason = typeof output?.rejection_reason === "string" ? output.rejection_reason : null
+                const look = agentStatusLook(run.status)
 
-            return (
-              <div key={run.id} className="px-4 py-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-sm font-semibold text-foreground">{goal}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {STATUS_LABELS[run.status]} · Created{" "}
-                    {new Date(run.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                    {run.updated_at !== run.created_at ? (
-                      <>
-                        {" "}
-                        · Last update{" "}
-                        {new Date(run.updated_at).toLocaleString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
-                      </>
-                    ) : null}
-                  </p>
-                  {snap && typeof snap.documentCount === "number" ? (
-                    <p className="text-[11px] text-muted-foreground">Documents on file at run: {snap.documentCount}</p>
-                  ) : null}
-                  {summary ? <p className="text-xs text-foreground line-clamp-3">{summary}</p> : null}
-                  {run.error_message ? (
-                    <p className="text-xs text-red-700 bg-red-50 rounded-md px-2 py-1">{run.error_message}</p>
-                  ) : null}
-                  {run.status === "rejected" && rejectReason ? (
-                    <p className="text-xs text-amber-900 bg-amber-50 rounded-md px-2 py-1">Rejected: {rejectReason}</p>
-                  ) : null}
-                </div>
-                <Link
-                  href={staffAdminPage(`/clients/${run.client_id}`)}
-                  className="shrink-0 self-start rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-gold hover:text-gold transition-colors"
-                >
-                  Open client
-                </Link>
-              </div>
-            )
-          })
+                return (
+                  <tr
+                    key={run.id}
+                    className="group border-b border-[#F3F4F6] transition-[background-color] duration-200 ease-in-out last:border-b-0 hover:bg-[#F9FAFB]"
+                  >
+                    <td className="px-6 py-5 align-top">
+                      <p className="font-medium text-[#111827]">{goal}</p>
+                      <p className="mt-0.5 text-xs text-[#6B7280]">
+                        Client folder ·{" "}
+                        <Tabular className="text-[#6B7280]">{run.client_id.slice(0, 8)}…</Tabular>
+                      </p>
+                      {snap && typeof snap.documentCount === "number" ? (
+                        <p className="mt-1 text-[11px] text-slate-500">
+                          Documents at run: <Tabular>{snap.documentCount}</Tabular>
+                        </p>
+                      ) : null}
+                      {summary ? <p className="mt-2 line-clamp-2 text-xs text-slate-700">{summary}</p> : null}
+                      {(run.status === "queued" || run.status === "running") && !summary ? (
+                        <div className="mt-3 max-w-sm space-y-2">
+                          <div className="h-1 overflow-hidden rounded-full bg-slate-200">
+                            <div
+                              className={cn(
+                                "h-full rounded-full",
+                                run.status === "running"
+                                  ? "w-2/3 animate-pulse bg-emerald-400/70"
+                                  : "w-1/4 bg-amber-400/70"
+                              )}
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="h-2 w-3/4 rounded bg-slate-200/80" />
+                            <div className="h-2 w-2/3 rounded bg-slate-200/70" />
+                          </div>
+                        </div>
+                      ) : null}
+                      {run.error_message ? (
+                        <p className="mt-2 rounded-md bg-rose-500/10 px-2 py-1 text-xs text-rose-950/90">{run.error_message}</p>
+                      ) : null}
+                      {run.status === "rejected" && rejectReason ? (
+                        <p className="mt-2 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-950/90">Rejected: {rejectReason}</p>
+                      ) : null}
+                    </td>
+                    <td className="px-6 py-5 align-top">
+                      <StatusDotLabel dotClassName={look.dot} softBgClassName={look.soft} className={look.text}>
+                        {STATUS_LABELS[run.status]}
+                      </StatusDotLabel>
+                    </td>
+                    <td className="px-6 py-5 align-top text-xs text-[#6B7280]">
+                      <div className="space-y-1 tabular-nums">
+                        <p>
+                          Created{" "}
+                          {new Date(run.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                        </p>
+                        {run.updated_at !== run.created_at ? (
+                          <p>
+                            Updated{" "}
+                            {new Date(run.updated_at).toLocaleString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </p>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-6 py-5 align-top">
+                      <ActorAvatar variant="agent" label="Automation" />
+                    </td>
+                    <td className="px-6 py-5 align-top text-right">
+                      <div className="flex justify-end gap-1 opacity-0 transition-opacity duration-200 ease-in-out group-hover:opacity-100 focus-within:opacity-100">
+                        <Link
+                          href={staffAdminPage(`/clients/${run.client_id}/runs/${run.id}`)}
+                          title="Agent reasoning trail"
+                          className="rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                        >
+                          <Bot className="h-4 w-4" aria-hidden />
+                          <span className="sr-only">Agent reasoning</span>
+                        </Link>
+                        <Link
+                          href={staffAdminPage(`/clients/${run.client_id}`)}
+                          title="Open client folder"
+                          className="rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                        >
+                          <ArrowUpRight className="h-4 w-4" aria-hidden />
+                          <span className="sr-only">Open client folder</span>
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         )}
       </section>
     </div>

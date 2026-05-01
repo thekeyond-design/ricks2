@@ -15,7 +15,14 @@ const schema = z.object({
 })
 type FormValues = z.infer<typeof schema>
 
-export function LoginForm({ redirectTo }: { redirectTo?: string }) {
+export function LoginForm({
+  redirectTo,
+  appearance = "default",
+}: {
+  redirectTo?: string
+  /** Dark fields for staff / premium console sign-in surfaces */
+  appearance?: "default" | "dark"
+}) {
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError]   = useState<string | null>(null)
   const [isPending, startTransition]    = useTransition()
@@ -36,17 +43,29 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
     })
   }
 
+  const dark = appearance === "dark"
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
       {serverError && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <div
+          className={cn(
+            "rounded-lg border px-4 py-3 text-sm",
+            dark
+              ? "border-rose-500/40 bg-rose-950/40 text-rose-200"
+              : "border-destructive/30 bg-destructive/5 text-destructive"
+          )}
+        >
           {serverError}
         </div>
       )}
 
       {/* Email */}
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">
+        <label
+          htmlFor="email"
+          className={cn("mb-1.5 block text-sm font-medium", dark ? "text-slate-200" : "text-foreground")}
+        >
           Email address
         </label>
         <input
@@ -55,9 +74,17 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
           autoComplete="email"
           {...register("email")}
           className={cn(
-            "w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground shadow-sm transition-colors",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1",
-            errors.email ? "border-destructive" : "border-input hover:border-muted-foreground"
+            "w-full rounded-lg border px-3.5 py-2.5 text-sm shadow-sm transition-colors",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A98A5A] focus-visible:ring-offset-0",
+            dark
+              ? cn(
+                  "border-slate-600 bg-slate-900/50 text-white placeholder:text-slate-500",
+                  errors.email ? "border-rose-500" : "hover:border-slate-500"
+                )
+              : cn(
+                  "border-input bg-white text-foreground placeholder:text-muted-foreground",
+                  errors.email ? "border-destructive" : "hover:border-muted-foreground"
+                )
           )}
           placeholder="you@example.com"
         />
@@ -68,13 +95,19 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
 
       {/* Password */}
       <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <label htmlFor="password" className="block text-sm font-medium text-foreground">
+        <div className="mb-1.5 flex items-center justify-between">
+          <label
+            htmlFor="password"
+            className={cn("block text-sm font-medium", dark ? "text-slate-200" : "text-foreground")}
+          >
             Password
           </label>
           <Link
             href="/forgot-password"
-            className="text-xs text-muted-foreground hover:text-navy transition-colors"
+            className={cn(
+              "text-xs transition-colors",
+              dark ? "text-slate-400 hover:text-white" : "text-muted-foreground hover:text-navy"
+            )}
           >
             Forgot password?
           </Link>
@@ -86,16 +119,27 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
             autoComplete="current-password"
             {...register("password")}
             className={cn(
-              "w-full rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm text-foreground shadow-sm transition-colors",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1",
-              errors.password ? "border-destructive" : "border-input hover:border-muted-foreground"
+              "w-full rounded-lg border px-3.5 py-2.5 pr-10 text-sm shadow-sm transition-colors",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A98A5A] focus-visible:ring-offset-0",
+              dark
+                ? cn(
+                    "border-slate-600 bg-slate-900/50 text-white placeholder:text-slate-500",
+                    errors.password ? "border-rose-500" : "hover:border-slate-500"
+                  )
+                : cn(
+                    "border-input bg-white text-foreground",
+                    errors.password ? "border-destructive" : "hover:border-muted-foreground"
+                  )
             )}
             placeholder="••••••••"
           />
           <button
             type="button"
             onClick={() => setShowPassword((s) => !s)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            className={cn(
+              "absolute right-3 top-1/2 -translate-y-1/2 transition-colors",
+              dark ? "text-slate-400 hover:text-white" : "text-muted-foreground hover:text-foreground"
+            )}
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -109,7 +153,13 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
       <button
         type="submit"
         disabled={isPending}
-        className="w-full flex items-center justify-center gap-2 rounded-lg bg-gold py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-gold-light transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+        className={cn(
+          "flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A98A5A] focus-visible:ring-offset-2",
+          dark
+            ? "bg-white text-[#0F172A] hover:bg-slate-100"
+            : "bg-gold text-white hover:bg-gold-light focus-visible:ring-gold"
+        )}
       >
         {isPending ? (
           <><Loader2 className="w-4 h-4 animate-spin" /> Signing in…</>

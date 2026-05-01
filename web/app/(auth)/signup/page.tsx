@@ -13,7 +13,7 @@ export default async function SignupPage({
 
   if (!quoteToken) {
     return (
-      <>
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-xl">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-navy mb-1">Create your account</h1>
           <p className="text-sm text-muted-foreground">
@@ -42,12 +42,12 @@ export default async function SignupPage({
             </Link>
           </div>
         </div>
-      </>
+      </div>
     )
   }
 
   return (
-    <>
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-xl">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-navy mb-1">Create your account</h1>
         <p className="text-sm text-muted-foreground">
@@ -63,6 +63,6 @@ export default async function SignupPage({
           Sign in
         </Link>
       </p>
-    </>
+    </div>
   )
 }

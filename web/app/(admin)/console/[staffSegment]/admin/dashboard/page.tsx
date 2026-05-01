@@ -3,6 +3,7 @@ import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { ClientTable, type ClientRow } from "@/components/admin/client-table"
 import { Users, Clock, FileCheck, AlertCircle } from "lucide-react"
 import type { ReturnStatus } from "@/types/database"
+import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
 
 export const metadata = { title: "Staff Dashboard | Rick Accounting" }
 
@@ -65,34 +66,19 @@ export default async function AdminDashboardPage() {
   const needsAttn   = rows.filter((r) => r.flag === "no_docs" || r.flag === "missing_items").length
   const readyToSign = returns.filter((r) => r.status === "ready_to_sign").length
 
-  const stats = [
-    { label: "Total Clients",   value: clients.length,  icon: Users,      color: "text-navy" },
-    { label: "In Review",       value: inReview,        icon: Clock,      color: "text-purple-600" },
-    { label: "Ready to Sign",   value: readyToSign,     icon: FileCheck,  color: "text-emerald-600" },
-    { label: "Needs Attention", value: needsAttn,       icon: AlertCircle,color: "text-amber-600" },
-  ]
-
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-navy">Client Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">All active clients and return status at a glance.</p>
-      </div>
-
-      {/* summary bar */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="rounded-xl border bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 mb-1">
-              <Icon className={`w-4 h-4 ${color}`} />
-              <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            </div>
-            <p className={`text-2xl font-bold ${color}`}>{value}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* client table */}
+      <AdminPageHeader
+        title="Client Dashboard"
+        description="All active clients, filing stages, and high-priority follow-up in one workspace."
+        badge="Operations"
+      />
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <AdminStatCard icon={Users} label="Total clients" value={clients.length} />
+        <AdminStatCard icon={Clock} label="In review" value={inReview} />
+        <AdminStatCard icon={FileCheck} label="Ready to sign" value={readyToSign} />
+        <AdminStatCard icon={AlertCircle} label="Needs attention" value={needsAttn} />
+      </section>
       <ClientTable rows={rows} adminBasePath={adminBasePath} />
     </div>
   )

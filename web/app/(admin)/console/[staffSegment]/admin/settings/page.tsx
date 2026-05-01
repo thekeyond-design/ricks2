@@ -1,5 +1,8 @@
 import { AdminPageHeader } from "@/components/admin/admin-page-shell"
-import { ShieldCheck, LockKeyhole, AlertTriangle, ServerCog } from "lucide-react"
+import { SlidersHorizontal } from "lucide-react"
+import { SettingsControlStrip } from "@/components/admin/settings-control-strip"
+import { DeploySweepVault, type VaultEnvRowDef } from "@/components/admin/deploy-sweep-vault"
+import { SecurityChecklistPanel } from "@/components/admin/security-checklist-panel"
 
 export const metadata = { title: "Settings | Staff Dashboard" }
 
@@ -19,101 +22,95 @@ const checklist = [
   "Smoke-test discovery plan → persist → signup → portal claim → staff client folder",
 ]
 
+function buildVaultRows(): VaultEnvRowDef[] {
+  return [
+    {
+      envKey: "NEXT_PUBLIC_SUPABASE_URL",
+      label: "Public Supabase URL",
+      hasValue: !!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim(),
+      inlinePlaintext: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+      secret: false,
+    },
+    {
+      envKey: "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      label: "Supabase anon key (public client key)",
+      hasValue: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
+      secret: true,
+    },
+    {
+      envKey: "SUPABASE_SERVICE_ROLE_KEY",
+      label: "Supabase service role (server only)",
+      hasValue: !!process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+      secret: true,
+    },
+    {
+      envKey: "RESEND_API_KEY",
+      label: "Resend API key",
+      hasValue: !!process.env.RESEND_API_KEY?.trim(),
+      secret: true,
+    },
+    {
+      envKey: "RESEND_FROM_EMAIL",
+      label: "Resend from address",
+      hasValue: !!process.env.RESEND_FROM_EMAIL?.trim(),
+      inlinePlaintext: process.env.RESEND_FROM_EMAIL ?? "",
+      secret: false,
+    },
+    {
+      envKey: "CRON_SECRET",
+      label: "CRON_SECRET (email automation bearer)",
+      hasValue: !!process.env.CRON_SECRET?.trim(),
+      secret: true,
+    },
+    {
+      envKey: "CALCOM_WEBHOOK_SECRET",
+      label: "Cal.com webhook secret",
+      hasValue: !!process.env.CALCOM_WEBHOOK_SECRET?.trim(),
+      secret: true,
+    },
+    {
+      envKey: "NEXT_PUBLIC_GA_MEASUREMENT_ID",
+      label: "GA4 measurement ID (consent-gated)",
+      hasValue: !!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim(),
+      inlinePlaintext: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "",
+      secret: false,
+    },
+    {
+      envKey: "NEXT_PUBLIC_META_PIXEL_ID",
+      label: "Meta Pixel ID (consent-gated)",
+      hasValue: !!process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim(),
+      inlinePlaintext: process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "",
+      secret: false,
+    },
+    {
+      envKey: "NEXT_PUBLIC_GOOGLE_REVIEW_URL",
+      label: "Public review URL (post-complete emails)",
+      hasValue: !!process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL?.trim(),
+      inlinePlaintext: process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL ?? "",
+      secret: false,
+    },
+  ]
+}
+
 export default async function AdminSettingsPage() {
-  const hasServiceRole = !!process.env.SUPABASE_SERVICE_ROLE_KEY
-  const hasPublicSupabase = !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  const hasResend = !!process.env.RESEND_API_KEY
-  const hasResendFrom = !!process.env.RESEND_FROM_EMAIL?.trim()
-  const hasCronSecret = !!process.env.CRON_SECRET?.trim()
-  const hasCalWebhook = !!process.env.CALCOM_WEBHOOK_SECRET?.trim()
-  const hasGa = !!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim()
-  const hasMetaPixel = !!process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim()
-  const hasReviewLink = !!process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL?.trim()
+  const vaultRows = buildVaultRows()
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <AdminPageHeader
         title="Operations Settings"
         description="Security and workflow controls for internal staff processes."
         badge="Internal Controls"
+        icon={SlidersHorizontal}
       />
-      <section className="grid gap-4 sm:grid-cols-3">
-        <article className="rounded-2xl border bg-white p-4 shadow-sm">
-          <ShieldCheck className="h-5 w-5 text-gold" />
-          <p className="mt-2 text-sm font-semibold text-foreground">Security baseline</p>
-          <p className="mt-1 text-xs text-muted-foreground">Review core protections before each busy season.</p>
-        </article>
-        <article className="rounded-2xl border bg-white p-4 shadow-sm">
-          <LockKeyhole className="h-5 w-5 text-gold" />
-          <p className="mt-2 text-sm font-semibold text-foreground">Access control</p>
-          <p className="mt-1 text-xs text-muted-foreground">Keep role permissions aligned with least privilege.</p>
-        </article>
-        <article className="rounded-2xl border bg-white p-4 shadow-sm">
-          <AlertTriangle className="h-5 w-5 text-gold" />
-          <p className="mt-2 text-sm font-semibold text-foreground">Incident readiness</p>
-          <p className="mt-1 text-xs text-muted-foreground">Keep response contacts and SOP paths current.</p>
-        </article>
+
+      <SettingsControlStrip />
+
+      <section className="space-y-3">
+        <DeploySweepVault rows={vaultRows} />
       </section>
 
-      <section className="rounded-2xl border bg-white p-5 shadow-sm">
-        <div className="flex items-start gap-3">
-          <ServerCog className="h-5 w-5 text-navy shrink-0 mt-0.5" />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-foreground">Deploy sweep (read-only)</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Presence flags only — values are never shown. Use Vercel / Supabase dashboards to fix gaps.
-            </p>
-            <ul className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
-              <li className="rounded-lg border border-border px-3 py-2">
-                Public Supabase URL + anon key:{" "}
-                <span className="font-semibold text-foreground">{hasPublicSupabase ? "set" : "missing"}</span>
-              </li>
-              <li className="rounded-lg border border-border px-3 py-2">
-                Service role (intake API + audits):{" "}
-                <span className="font-semibold text-foreground">{hasServiceRole ? "set" : "missing"}</span>
-              </li>
-              <li className="rounded-lg border border-border px-3 py-2">
-                Resend API: <span className="font-semibold text-foreground">{hasResend ? "set" : "optional"}</span>
-              </li>
-              <li className="rounded-lg border border-border px-3 py-2">
-                Resend from address:{" "}
-                <span className="font-semibold text-foreground">{hasResendFrom ? "set" : "optional"}</span>
-              </li>
-              <li className="rounded-lg border border-border px-3 py-2">
-                CRON_SECRET (daily email queue on Hobby — see vercel.json):{" "}
-                <span className="font-semibold text-foreground">{hasCronSecret ? "set" : "optional"}</span>
-              </li>
-              <li className="rounded-lg border border-border px-3 py-2">
-                Cal.com webhook secret:{" "}
-                <span className="font-semibold text-foreground">{hasCalWebhook ? "set" : "optional"}</span>
-              </li>
-              <li className="rounded-lg border border-border px-3 py-2">
-                GA4 measurement ID (consent-gated):{" "}
-                <span className="font-semibold text-foreground">{hasGa ? "set" : "optional"}</span>
-              </li>
-              <li className="rounded-lg border border-border px-3 py-2">
-                Meta Pixel ID (consent-gated):{" "}
-                <span className="font-semibold text-foreground">{hasMetaPixel ? "set" : "optional"}</span>
-              </li>
-              <li className="rounded-lg border border-border px-3 py-2">
-                Public review URL (post-complete emails):{" "}
-                <span className="font-semibold text-foreground">{hasReviewLink ? "set" : "optional"}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 className="text-base font-semibold text-foreground">Security & launch checklist</h2>
-        <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-          {checklist.map((item) => (
-            <li key={item} className="rounded-lg border border-border px-3 py-2">
-              {item}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <SecurityChecklistPanel items={checklist} />
     </div>
   )
 }

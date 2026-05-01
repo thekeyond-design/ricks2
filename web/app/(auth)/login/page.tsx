@@ -14,35 +14,42 @@ export default async function LoginPage({
 
   return (
     <>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-navy mb-1">Welcome back</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className="rounded-2xl border border-slate-700/60 bg-[#0F172A] p-8 shadow-xl">
+        <div className="mb-6 flex justify-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-600/80 bg-slate-800/80 text-sm font-bold tracking-tight text-white">
+            RA
+          </div>
+        </div>
+        <h1 className="text-center font-display text-3xl font-normal tracking-tight text-white">Welcome back</h1>
+        <p className="mt-2 text-center text-sm text-slate-400">
           Sign in to your secure client portal.
         </p>
+
+        <div className="mt-8">
+          <LoginForm redirectTo={redirectTo} appearance="dark" />
+        </div>
       </div>
 
-      <LoginForm redirectTo={redirectTo} />
-
-      <div className="mt-6 space-y-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+      <div className="mt-6 space-y-3 rounded-xl border border-slate-700/50 bg-slate-900/40 px-4 py-3 text-sm text-slate-400">
         <p>
-          <span className="font-semibold text-foreground">Returning client?</span> Signing in does not require a new
+          <span className="font-semibold text-slate-200">Returning client?</span> Signing in does not require a new
           payment — use the email and password for your portal.
         </p>
         <p>
-          <span className="font-semibold text-foreground">New client?</span> Use the checklist, pay through Stripe, then
+          <span className="font-semibold text-slate-200">New client?</span> Use the checklist, pay through Stripe, then
           create your account from the payment confirmation page — not from here.
         </p>
         <p className="text-center">
-          <Link href="/get-started#discovery" className="font-semibold text-navy hover:text-gold transition-colors">
+          <Link href="/get-started#discovery" className="font-semibold text-[#C4A574] hover:text-[#D4AF6A] transition-colors">
             Start onboarding (checklist &amp; payment)
           </Link>
           {" · "}
-          <Link href="/contact#schedule" className="font-semibold text-navy hover:text-gold transition-colors">
+          <Link href="/contact#schedule" className="font-semibold text-[#C4A574] hover:text-[#D4AF6A] transition-colors">
             Schedule a call
           </Link>
         </p>
-        <p className="text-center pt-2 border-t border-border/60">
-          <Link href="/staff" className="text-xs font-medium text-muted-foreground hover:text-navy">
+        <p className="border-t border-slate-700/60 pt-2 text-center">
+          <Link href="/staff" className="text-xs font-medium text-slate-500 hover:text-slate-300">
             Are you staff? Internal console access →
           </Link>
         </p>

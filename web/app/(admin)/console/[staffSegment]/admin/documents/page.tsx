@@ -5,8 +5,20 @@ import { staffAdminPage } from "@/lib/staff-console-path"
 import { updateDocumentScanStatus } from "@/app/(admin)/console/[staffSegment]/admin/clients/[clientId]/document-actions"
 import { DocumentDownloadButton } from "@/components/admin/document-download-button"
 import { FileText, ShieldCheck, TriangleAlert, FolderOpen } from "lucide-react"
+import { EmptyWorkspaceState } from "@/components/admin/empty-workspace-state"
+import { AutoSubmitSelect } from "@/components/admin/auto-submit-select"
+import { ActorAvatar, StatusDotLabel, Tabular } from "@/components/admin/table-ui"
 
 export const metadata = { title: "Documents | Staff Dashboard" }
+
+const SCAN_META: Record<
+  "pending" | "clean" | "flagged",
+  { dot: string; soft: string; text: string; label: string }
+> = {
+  pending: { dot: "bg-sky-500", soft: "bg-sky-500/10", text: "text-sky-950/90", label: "Processing" },
+  clean:   { dot: "bg-emerald-600", soft: "bg-emerald-600/10", text: "text-emerald-950/90", label: "Received" },
+  flagged: { dot: "bg-amber-600", soft: "bg-amber-500/12", text: "text-amber-950/90", label: "Review needed" },
+}
 
 export default async function AdminDocumentsPage() {
   const supabase = await createClient()
@@ -47,60 +59,109 @@ export default async function AdminDocumentsPage() {
         <AdminStatCard icon={ShieldCheck} label="Clean scans" value={docs.filter((d) => d.scan_status === "clean").length} />
         <AdminStatCard icon={TriangleAlert} label="Flagged scans" value={docs.filter((d) => d.scan_status === "flagged").length} />
       </section>
-      <section className="rounded-2xl border bg-white shadow-sm overflow-hidden">
-        <div className="divide-y">
-          {docs.length === 0 ? (
-            <p className="px-4 py-8 text-sm text-muted-foreground">No documents uploaded yet.</p>
-          ) : (
-            docs.map((doc) => {
-              const clientLabel = entityByClient[doc.client_id]?.trim() || "Client"
-              return (
-                <div key={doc.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">{doc.file_name}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {clientLabel} ·{" "}
+      {docs.length === 0 ? (
+        <EmptyWorkspaceState
+          icon={FolderOpen}
+          title="No documents uploaded yet"
+          subtitle="Secure uploads will populate here once clients begin sharing tax files through the portal."
+        />
+      ) : (
+        <section className="overflow-hidden rounded-xl border border-[#F3F4F6] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[#F3F4F6] bg-slate-50/80">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">File</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Client</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Uploaded</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Scan</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Handled by</th>
+                <th className="px-6 py-3 w-[7.5rem]" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {docs.map((doc) => {
+                const clientLabel = entityByClient[doc.client_id]?.trim() || "Client"
+                const meta = SCAN_META[doc.scan_status] ?? SCAN_META.pending
+                const handler =
+                  doc.scan_status === "flagged"
+                    ? ({ variant: "human" as const, label: "Staff review" })
+                    : ({ variant: "agent" as const, label: "Intake pipeline" })
+
+                return (
+                  <tr
+                    key={doc.id}
+                    className="group border-b border-[#F3F4F6] transition-[background-color] duration-200 ease-in-out last:border-b-0 hover:bg-[#F9FAFB]"
+                  >
+                    <td className="px-6 py-5 align-top">
+                      <p className="max-w-[min(28rem,45vw)] truncate font-medium text-[#111827]">{doc.file_name}</p>
+                      <p className="mt-0.5 text-xs text-[#6B7280]">
+                        ID <Tabular className="text-[#6B7280]">{doc.id.slice(0, 8)}…</Tabular>
+                      </p>
+                    </td>
+                    <td className="px-6 py-5 align-top text-[#111827]">{clientLabel}</td>
+                    <td className="px-6 py-5 align-top text-xs text-[#6B7280] tabular-nums">
                       {new Date(doc.created_at).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
                         year: "numeric",
                       })}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <form action={updateDocumentScanStatus} className="flex items-center gap-1">
-                      <input type="hidden" name="documentId" value={doc.id} />
-                      <input type="hidden" name="clientId" value={doc.client_id} />
-                      <label htmlFor={`doc-scan-${doc.id}`} className="sr-only">
-                        Scan status
-                      </label>
-                      <select
-                        id={`doc-scan-${doc.id}`}
-                        name="scanStatus"
-                        defaultValue={doc.scan_status}
-                        onChange={(e) => (e.target.form as HTMLFormElement).requestSubmit()}
-                        className="rounded-md border border-border bg-white px-2 py-1.5 text-xs font-medium"
-                      >
-                        <option value="pending">Processing</option>
-                        <option value="clean">Received</option>
-                        <option value="flagged">Review needed</option>
-                      </select>
-                    </form>
-                    <DocumentDownloadButton documentId={doc.id} clientId={doc.client_id} fileName={doc.file_name} />
-                    <Link
-                      href={staffAdminPage(`/clients/${doc.client_id}`)}
-                      className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-gold hover:text-gold"
-                    >
-                      <FolderOpen className="h-3.5 w-3.5" />
-                      Folder
-                    </Link>
-                  </div>
-                </div>
-              )
-            })
-          )}
-        </div>
-      </section>
+                    </td>
+                    <td className="px-6 py-5 align-top">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                        <StatusDotLabel
+                          dotClassName={meta.dot}
+                          softBgClassName={meta.soft}
+                          className={meta.text}
+                        >
+                          {meta.label}
+                        </StatusDotLabel>
+                        <form action={updateDocumentScanStatus} className="min-w-0">
+                          <input type="hidden" name="documentId" value={doc.id} />
+                          <input type="hidden" name="clientId" value={doc.client_id} />
+                          <label htmlFor={`doc-scan-${doc.id}`} className="sr-only">
+                            Scan status
+                          </label>
+                          <AutoSubmitSelect
+                            id={`doc-scan-${doc.id}`}
+                            name="scanStatus"
+                            defaultValue={doc.scan_status}
+                            className="max-w-full cursor-pointer rounded-md border-0 bg-slate-100/80 px-2 py-1.5 text-[11px] font-medium text-slate-800 outline-none ring-1 ring-slate-200/80 transition-shadow focus-visible:ring-2 focus-visible:ring-slate-400"
+                          >
+                            <option value="pending">Processing</option>
+                            <option value="clean">Received</option>
+                            <option value="flagged">Review needed</option>
+                          </AutoSubmitSelect>
+                        </form>
+                      </div>
+                    </td>
+                    <td className="px-6 py-5 align-top">
+                      <ActorAvatar variant={handler.variant} label={handler.label} />
+                    </td>
+                    <td className="px-6 py-5 align-top text-right">
+                      <div className="flex justify-end gap-0.5 opacity-0 transition-opacity duration-200 ease-in-out group-hover:opacity-100 focus-within:opacity-100">
+                        <DocumentDownloadButton
+                          documentId={doc.id}
+                          clientId={doc.client_id}
+                          fileName={doc.file_name}
+                          variant="icon"
+                        />
+                        <Link
+                          href={staffAdminPage(`/clients/${doc.client_id}`)}
+                          title="Open client folder"
+                          className="rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                        >
+                          <FolderOpen className="h-4 w-4" aria-hidden />
+                          <span className="sr-only">Open client folder</span>
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   )
 }

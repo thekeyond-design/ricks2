@@ -5,7 +5,7 @@ export const metadata = { title: "Check Your Email" }
 
 export default function ConfirmPage() {
   return (
-    <div className="text-center">
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-xl">
       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gold/10 mx-auto mb-5">
         <Mail className="w-7 h-7 text-gold" />
       </div>

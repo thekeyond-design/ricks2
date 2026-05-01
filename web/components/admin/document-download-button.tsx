@@ -8,10 +8,12 @@ export function DocumentDownloadButton({
   documentId,
   clientId,
   fileName,
+  variant = "default",
 }: {
   documentId: string
   clientId: string
   fileName: string
+  variant?: "default" | "icon"
 }) {
   const [err, setErr] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -31,6 +33,24 @@ export function DocumentDownloadButton({
       a.download = res.fileName || fileName
       a.click()
     })
+  }
+
+  if (variant === "icon") {
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={pending}
+          title="Download"
+          className="rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+        >
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
+          <span className="sr-only">Download {fileName}</span>
+        </button>
+        {err ? <span className="text-[10px] text-red-600 max-w-[120px] text-right">{err}</span> : null}
+      </div>
+    )
   }
 
   return (

@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { AdminNav } from "@/components/admin/admin-nav"
 import { AdminActivityRealtime } from "@/components/admin/admin-activity-realtime"
+import { StaffCommandMenu } from "@/components/admin/staff-command-menu"
 import { getStaffConsoleSegment, staffAdminPage, staffSignInUrl } from "@/lib/staff-console-path"
 import { getStaffAccessRole } from "@/lib/staff-access"
 
@@ -38,11 +39,16 @@ export default async function StaffAdminLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-muted/40">
+    <div className="flex min-h-screen bg-[#FAFAFA]">
       <AdminNav user={user} />
-      <main className="relative min-w-0 flex-1 bg-[radial-gradient(ellipse_80%_50%_at_100%_0%,rgba(200,130,26,0.06),transparent)] p-6 md:p-8">
+      <main className="relative min-w-0 flex-1 bg-[#FAFAFA] p-6 md:p-8">
         <AdminActivityRealtime />
-        <div className="mx-auto max-w-6xl">{children}</div>
+        <div className="mx-auto max-w-6xl space-y-1">
+          <div className="mb-4 flex justify-end">
+            <StaffCommandMenu />
+          </div>
+          {children}
+        </div>
       </main>
     </div>
   )
