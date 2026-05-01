@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { AdminNav } from "@/components/admin/admin-nav"
 import { AdminActivityRealtime } from "@/components/admin/admin-activity-realtime"
 import { getStaffConsoleSegment, staffAdminPage, staffSignInUrl } from "@/lib/staff-console-path"
+import { getStaffAccessRole } from "@/lib/staff-access"
 
 export default async function StaffAdminLayout({
   children,
@@ -31,20 +32,8 @@ export default async function StaffAdminLayout({
     redirect(staffSignInUrl(staffAdminPage("/dashboard")))
   }
 
-  const profileRes = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-
-  const profile = profileRes.data as { role: string } | null
-  const metadataRole = user.user_metadata?.role ?? user.app_metadata?.role
-
-  const normalizeRole = (role: unknown): string | null => {
-    if (typeof role !== "string") return null
-    const normalized = role.trim().toLowerCase()
-    return normalized.length ? normalized : null
-  }
-
-  const effectiveRole = normalizeRole(profile?.role) ?? normalizeRole(metadataRole)
-
-  if (effectiveRole !== "staff" && effectiveRole !== "admin") {
+  const access = await getStaffAccessRole(supabase, user)
+  if (!access) {
     redirect("/portal/dashboard")
   }
 

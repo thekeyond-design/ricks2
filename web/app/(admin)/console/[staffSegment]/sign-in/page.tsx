@@ -4,14 +4,9 @@ import { createClient } from "@/lib/supabase/server"
 import { LoginForm } from "@/app/(auth)/login/login-form"
 import { getStaffConsoleSegment, staffAdminPage } from "@/lib/staff-console-path"
 import { sanitizePostLoginPath } from "@/lib/safe-post-login-path"
+import { getStaffAccessRole } from "@/lib/staff-access"
 
 export const metadata = { title: "Staff sign in | Rick Accounting" }
-
-function normalizeStaffRole(role: unknown): string | null {
-  if (typeof role !== "string") return null
-  const n = role.trim().toLowerCase()
-  return n.length ? n : null
-}
 
 export default async function StaffConsoleSignInPage({
   params,
@@ -37,11 +32,8 @@ export default async function StaffConsoleSignInPage({
   } = await supabase.auth.getUser()
 
   if (user) {
-    const profileRes = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    const profile = profileRes.data as { role: string } | null
-    const metadataRole = user.user_metadata?.role ?? user.app_metadata?.role
-    const effective = normalizeStaffRole(profile?.role) ?? normalizeStaffRole(metadataRole)
-    if (effective === "staff" || effective === "admin") {
+    const access = await getStaffAccessRole(supabase, user)
+    if (access) {
       const sp = await searchParams
       const nextRaw = sp.next?.trim()
       const fallback = staffAdminPage("/dashboard")

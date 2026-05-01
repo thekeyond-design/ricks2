@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { PortalNav } from "@/components/portal/portal-nav"
 import { PortalMessageRealtime } from "@/components/portal/portal-message-realtime"
 import { staffAdminPage } from "@/lib/staff-console-path"
+import { getStaffAccessRole } from "@/lib/staff-access"
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
@@ -12,9 +13,8 @@ export default async function PortalLayout({ children }: { children: React.React
 
   if (!user) redirect("/login")
 
-  const { data: profileRow } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-  const profileRole = ((profileRow as { role: string } | null)?.role ?? "").trim().toLowerCase()
-  const isStaffOrAdmin = profileRole === "staff" || profileRole === "admin"
+  const staffAccess = await getStaffAccessRole(supabase, user)
+  const isStaffOrAdmin = staffAccess !== null
 
   let staffConsoleHref: string | undefined
   if (isStaffOrAdmin) {
