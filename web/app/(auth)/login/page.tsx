@@ -23,12 +23,25 @@ export default async function LoginPage({
 
       <LoginForm redirectTo={redirectTo} />
 
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        New client?{" "}
-        <Link href="/signup" className="font-semibold text-navy hover:text-gold transition-colors">
-          Create an account
-        </Link>
-      </p>
+      <div className="mt-6 space-y-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+        <p>
+          <span className="font-semibold text-foreground">Returning client?</span> Signing in does not require a new
+          payment — use the email and password for your portal.
+        </p>
+        <p>
+          <span className="font-semibold text-foreground">New client?</span> Use the checklist, pay through Stripe, then
+          create your account from the payment confirmation page — not from here.
+        </p>
+        <p className="text-center">
+          <Link href="/get-started#discovery" className="font-semibold text-navy hover:text-gold transition-colors">
+            Start onboarding (checklist &amp; payment)
+          </Link>
+          {" · "}
+          <Link href="/contact#schedule" className="font-semibold text-navy hover:text-gold transition-colors">
+            Schedule a call
+          </Link>
+        </p>
+      </div>
     </>
   )
 }

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import type Stripe from "stripe"
 import { CheckCircle2, CreditCard } from "lucide-react"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getStripeServerClient } from "@/lib/stripe/server"
@@ -8,6 +8,7 @@ import {
   enqueuePaidNoSignupReminders,
 } from "@/lib/scheduled-email-queue"
 import { MarketingPageHeader } from "@/components/marketing/page-shell"
+import { PaymentConfirmationFallback } from "@/components/marketing/payment-confirmation-fallback"
 
 export const metadata = { title: "Payment received | Rick Accounting" }
 
@@ -27,7 +28,9 @@ export default async function PlanCheckoutSuccessPage({
   const sp = await searchParams
   const sessionId = sp.session_id?.trim()
   const quoteToken = sp.quote?.trim()
-  if (!sessionId || !quoteToken) notFound()
+  if (!sessionId || !quoteToken) {
+    return <PaymentConfirmationFallback variant="missing_params" />
+  }
 
   const admin = createAdminClient()
   const { data: quoteRaw, error: quoteError } = await admin
@@ -36,11 +39,18 @@ export default async function PlanCheckoutSuccessPage({
     .eq("quote_token", quoteToken)
     .single()
 
-  if (quoteError || !quoteRaw) notFound()
+  if (quoteError || !quoteRaw) {
+    return <PaymentConfirmationFallback variant="record_not_found" />
+  }
   const quote = quoteRaw as QuoteRow
 
-  const stripe = getStripeServerClient()
-  const session = await stripe.checkout.sessions.retrieve(sessionId)
+  let session: Stripe.Checkout.Session
+  try {
+    const stripe = getStripeServerClient()
+    session = await stripe.checkout.sessions.retrieve(sessionId)
+  } catch {
+    return <PaymentConfirmationFallback variant="stripe_unavailable" />
+  }
   const metadataToken = session.metadata?.quote_token
   const isPaid = session.payment_status === "paid" && metadataToken === quoteToken
   const payerEmail =

@@ -37,6 +37,10 @@ function parseDiscoveryKeys(raw: string): string[] {
     .slice(0, MAX_KEYS)
 }
 
+function checkoutErrorRedirect(keysCsv: string, code: "stripe" | "site" | "server" | "unknown"): never {
+  redirect(`/get-started/plan?s=${encodeURIComponent(keysCsv)}&checkout_error=${code}`)
+}
+
 export async function beginOnboardingCheckout(formData: FormData) {
   const parsed = formSchema.safeParse({
     mode: formData.get("mode"),
@@ -45,88 +49,108 @@ export async function beginOnboardingCheckout(formData: FormData) {
   })
 
   if (!parsed.success) {
-    throw new Error("Invalid onboarding checkout request.")
+    redirect("/get-started?notice=invalid_checkout")
   }
 
+  const keysCsv = parsed.data.keys
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim()
   if (!siteUrl) {
-    throw new Error("Missing NEXT_PUBLIC_SITE_URL")
+    checkoutErrorRedirect(keysCsv, "site")
   }
 
-  const keys = parseDiscoveryKeys(parsed.data.keys)
+  const keys = parseDiscoveryKeys(keysCsv)
   if (keys.length === 0) {
-    throw new Error("No discovery situations were selected.")
+    redirect("/get-started?notice=invalid_checkout")
   }
 
   const mode = parsed.data.mode
-  const amountCents = parseAmount(mode)
-  const rundown = buildDiscoveryRundown(keys)
-  const quoteToken = randomUUID()
-  const admin = createAdminClient()
+  let sessionUrl: string | null = null
 
-  const { error: insertError } = await admin.from("onboarding_quotes").insert({
-    quote_token: quoteToken,
-    situation_keys: rundown.keys,
-    staff_summary: rundown.staffSummary,
-    entry_path: mode,
-    amount_cents: amountCents,
-    currency: "usd",
-    status: "checkout_started",
-  } as never)
+  try {
+    const amountCents = parseAmount(mode)
+    const rundown = buildDiscoveryRundown(keys)
+    const quoteToken = randomUUID()
+    const admin = createAdminClient()
 
-  if (insertError) {
-    throw new Error(insertError.message)
-  }
+    const { error: insertError } = await admin.from("onboarding_quotes").insert({
+      quote_token: quoteToken,
+      situation_keys: rundown.keys,
+      staff_summary: rundown.staffSummary,
+      entry_path: mode,
+      amount_cents: amountCents,
+      currency: "usd",
+      status: "checkout_started",
+    } as never)
 
-  const stripe = getStripeServerClient()
-  const label =
-    mode === "deposit"
-      ? "Client onboarding deposit"
-      : "Initial consultation booking"
-  const description =
-    mode === "deposit"
-      ? "Credited toward onboarding/preparation work once you continue to signup."
-      : "Lower-cost planning call before full onboarding."
+    if (insertError) {
+      throw new Error(insertError.message)
+    }
 
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    success_url: `${siteUrl}/get-started/plan/success?session_id={CHECKOUT_SESSION_ID}&quote=${quoteToken}`,
-    cancel_url: `${siteUrl}/get-started/plan?s=${encodeURIComponent(keys.join(","))}`,
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "usd",
-          unit_amount: amountCents,
-          product_data: {
-            name: label,
-            description,
+    const stripe = getStripeServerClient()
+    const label =
+      mode === "deposit"
+        ? "Client onboarding deposit"
+        : "Initial consultation booking"
+    const description =
+      mode === "deposit"
+        ? "Credited toward onboarding/preparation work once you continue to signup."
+        : "Lower-cost planning call before full onboarding."
+
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      success_url: `${siteUrl}/get-started/plan/success?session_id={CHECKOUT_SESSION_ID}&quote=${quoteToken}`,
+      cancel_url: `${siteUrl}/get-started/plan?s=${encodeURIComponent(keys.join(","))}`,
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "usd",
+            unit_amount: amountCents,
+            product_data: {
+              name: label,
+              description,
+            },
           },
         },
+      ],
+      metadata: {
+        quote_token: quoteToken,
+        entry_path: mode,
+        discovery_count: String(keys.length),
       },
-    ],
-    metadata: {
-      quote_token: quoteToken,
-      entry_path: mode,
-      discovery_count: String(keys.length),
-    },
-  })
+    })
 
-  const { error: updateError } = await admin
-    .from("onboarding_quotes")
-    .update({
-      stripe_checkout_session_id: session.id,
-    } as never)
-    .eq("quote_token", quoteToken)
+    const { error: updateError } = await admin
+      .from("onboarding_quotes")
+      .update({
+        stripe_checkout_session_id: session.id,
+      } as never)
+      .eq("quote_token", quoteToken)
 
-  if (updateError) {
-    throw new Error(updateError.message)
+    if (updateError) {
+      throw new Error(updateError.message)
+    }
+
+    if (!session.url) {
+      throw new Error("Stripe Checkout did not return a URL.")
+    }
+
+    sessionUrl = session.url
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : ""
+    if (msg.includes("STRIPE_SECRET_KEY") || msg.includes("Invalid API Key")) {
+      checkoutErrorRedirect(keysCsv, "stripe")
+    }
+    if (msg.includes("Missing Supabase admin")) {
+      checkoutErrorRedirect(keysCsv, "server")
+    }
+    checkoutErrorRedirect(keysCsv, "unknown")
   }
 
-  if (!session.url) {
-    throw new Error("Stripe Checkout did not return a URL.")
+  if (!sessionUrl) {
+    checkoutErrorRedirect(keysCsv, "unknown")
   }
 
-  redirect(session.url)
+  redirect(sessionUrl)
 }
 

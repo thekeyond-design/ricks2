@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { ensureClientRecord } from "@/lib/portal/ensure-client"
+import { PortalAccountMissing } from "@/components/portal/portal-account-missing"
 import { saveOrganizer } from "./actions"
 import { ClipboardCheck, Sparkles } from "lucide-react"
 
@@ -29,8 +30,8 @@ export default async function OrganizerPage() {
   const clientId = await ensureClientRecord(user.id)
   if (!clientId) {
     return (
-      <div className="py-16 text-center text-sm text-muted-foreground">
-        Unable to load your account. Please contact our office.
+      <div className="py-12">
+        <PortalAccountMissing />
       </div>
     )
   }

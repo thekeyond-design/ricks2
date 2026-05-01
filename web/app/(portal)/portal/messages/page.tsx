@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { ensureClientRecord } from "@/lib/portal/ensure-client"
+import { PortalAccountMissing } from "@/components/portal/portal-account-missing"
 import { sendClientMessage } from "./actions"
 import type { Message } from "@/types/database"
 import { MessageSquare, ShieldCheck, BellRing } from "lucide-react"
@@ -18,8 +19,8 @@ export default async function PortalMessagesPage() {
   const clientId = await ensureClientRecord(user.id)
   if (!clientId) {
     return (
-      <div className="text-center py-16 text-muted-foreground text-sm">
-        Unable to load your account. Please contact our office.
+      <div className="py-12">
+        <PortalAccountMissing />
       </div>
     )
   }

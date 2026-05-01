@@ -1,8 +1,8 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
-import { ArrowLeft, ClipboardList, Sparkles, ShieldCheck, FileCheck2, Lock } from "lucide-react"
+import { ArrowLeft, ClipboardList, Sparkles, ShieldCheck, FileCheck2, Lock, AlertCircle } from "lucide-react"
 import { MarketingPageHeader } from "@/components/marketing/page-shell"
 import { IntakePersistPanel } from "@/components/marketing/intake-persist-panel"
+import { PlanDiscoveryGate } from "@/components/marketing/plan-discovery-gate"
 import {
   buildDiscoveryRundown,
   complexityTierLabel,
@@ -15,14 +15,21 @@ export const metadata = { title: "Your tax checklist | Rick Accounting" }
 
 const MAX_KEYS = 12
 
+const CHECKOUT_ERROR_COPY: Record<string, string> = {
+  stripe: "Card checkout is not available right now (payments may not be configured). Try again later or call the office.",
+  site: "This site is missing a public URL configuration. Please contact support.",
+  server: "The server could not start checkout. Please try again or contact the office.",
+  unknown: "Checkout could not start. Please try again or contact the office.",
+}
+
 export default async function DiscoveryPlanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ s?: string }>
+  searchParams: Promise<{ s?: string; checkout_error?: string }>
 }) {
   const sp = await searchParams
   const raw = (sp.s ?? "").trim()
-  if (!raw) notFound()
+  const checkoutErrorKey = (sp.checkout_error ?? "").trim().toLowerCase()
 
   const keys = raw
     .split(",")
@@ -31,7 +38,16 @@ export default async function DiscoveryPlanPage({
     .filter(isDiscoveryKey)
     .slice(0, MAX_KEYS)
 
-  if (keys.length === 0) notFound()
+  if (!raw || keys.length === 0) {
+    return <PlanDiscoveryGate reason={raw && keys.length === 0 ? "invalid" : "missing"} />
+  }
+
+  const checkoutErrorMessage =
+    checkoutErrorKey && checkoutErrorKey in CHECKOUT_ERROR_COPY
+      ? CHECKOUT_ERROR_COPY[checkoutErrorKey]
+      : checkoutErrorKey
+        ? CHECKOUT_ERROR_COPY.unknown
+        : null
 
   const rundown = buildDiscoveryRundown(keys)
   const tier = estimateComplexityTier(rundown.keys)
@@ -51,6 +67,16 @@ export default async function DiscoveryPlanPage({
         >
           <ArrowLeft className="h-4 w-4" /> Back to Sound familiar
         </Link>
+
+        {checkoutErrorMessage ? (
+          <div
+            role="alert"
+            className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            <AlertCircle className="h-5 w-5 shrink-0 text-amber-700" aria-hidden />
+            <p>{checkoutErrorMessage}</p>
+          </div>
+        ) : null}
 
         <MarketingPageHeader
           title="Your personalized checklist"

@@ -15,11 +15,11 @@ export default function ConfirmPage() {
         Click it to activate your account and access the portal.
       </p>
       <p className="text-xs text-muted-foreground mb-6">
-        Didn't get it? Check your spam folder or{" "}
-        <Link href="/signup" className="underline underline-offset-2 hover:text-navy">
-          try again
-        </Link>
-        .
+        Didn&apos;t get it? Check your spam folder, or start onboarding again from the{" "}
+        <Link href="/get-started#discovery" className="underline underline-offset-2 hover:text-navy">
+          checklist
+        </Link>{" "}
+        if you need a fresh payment link.
       </p>
       <Link
         href="/login"

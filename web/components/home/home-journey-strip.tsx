@@ -34,7 +34,7 @@ export function HomeJourneyStrip() {
         </div>
         <p className="mt-4 text-center text-xs text-muted-foreground">
           Start with a tailored checklist, then pay to open your file.{" "}
-          <Link href="/get-started" className="font-semibold text-gold hover:underline">
+          <Link href="/get-started#discovery" className="font-semibold text-gold hover:underline">
             Get started
           </Link>
         </p>
