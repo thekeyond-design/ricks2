@@ -51,7 +51,20 @@ export async function POST(req: Request) {
       .single()
 
     if (error || !data) {
-      return NextResponse.json({ error: error?.message ?? "Insert failed" }, { status: 500 })
+      const msg = error?.message ?? "Insert failed"
+      const missingTable =
+        /intake_snapshots/i.test(msg) &&
+        /schema cache|does not exist|Could not find the table|relation/i.test(msg)
+      if (missingTable) {
+        return NextResponse.json(
+          {
+            error:
+              "Database table intake_snapshots is missing. In Supabase → SQL Editor, run the migration from web/supabase/migrations/005_intake_snapshots.sql (or your full migration chain), then retry.",
+          },
+          { status: 503 }
+        )
+      }
+      return NextResponse.json({ error: msg }, { status: 500 })
     }
 
     const row = data as { id: string; link_token: string }

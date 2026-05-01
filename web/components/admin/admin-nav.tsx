@@ -60,6 +60,15 @@ export function AdminNav({ user }: { user: User }) {
         })}
       </nav>
 
+      <div className="border-t border-primary-foreground/20 px-3 py-2">
+        <Link
+          href="/portal/dashboard"
+          className="block rounded-md px-3 py-2 text-sm font-medium text-primary-foreground/90 hover:bg-primary-foreground/10"
+        >
+          Client portal
+        </Link>
+      </div>
+
       <div className="border-t border-primary-foreground/20 p-4">
         <p className="truncate text-xs text-primary-foreground/60">{user.email}</p>
         <button

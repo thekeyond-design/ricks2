@@ -25,7 +25,7 @@ function linkClass(pathname: string, href: string) {
   )
 }
 
-export function PortalNav({ user }: { user: User }) {
+export function PortalNav({ user, staffConsoleHref }: { user: User; staffConsoleHref?: string }) {
   const router = useRouter()
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -51,6 +51,14 @@ export function PortalNav({ user }: { user: User }) {
                 {link.label}
               </Link>
             ))}
+            {staffConsoleHref ? (
+              <Link
+                href={staffConsoleHref}
+                className="rounded-md px-3 py-2 text-sm font-medium text-gold hover:bg-gold-pale hover:text-navy"
+              >
+                Staff console
+              </Link>
+            ) : null}
           </nav>
         </div>
 
@@ -90,6 +98,15 @@ export function PortalNav({ user }: { user: User }) {
                 {link.label}
               </Link>
             ))}
+            {staffConsoleHref ? (
+              <Link
+                href={staffConsoleHref}
+                onClick={() => setMenuOpen(false)}
+                className="py-2.5 text-sm font-semibold text-gold hover:text-navy"
+              >
+                Staff console
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={() => {
