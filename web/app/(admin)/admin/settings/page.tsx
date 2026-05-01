@@ -9,7 +9,8 @@ const checklist = [
   "Confirm SUPABASE_SERVICE_ROLE_KEY on server for intake API and admin jobs (never expose to browser)",
   "Set CRON_SECRET on Vercel (cron calls /api/cron/email-automation with Authorization: Bearer …)",
   "Set CALCOM_WEBHOOK_SECRET and point Cal.com webhooks to /api/webhooks/calcom (Bearer same secret)",
-  "Confirm RESEND_API_KEY and RESEND_FROM_EMAIL for nurture, booking, and abandonment email",
+  "Confirm RESEND_API_KEY and RESEND_FROM_EMAIL for nurture, booking, abandonment, and post-filing email",
+  "Optional: NEXT_PUBLIC_GOOGLE_REVIEW_URL for completion emails; GA / Meta IDs only load after marketing consent",
   "Confirm staff/admin MFA is enabled",
   "Review user roles and least-privilege access",
   "Validate secure upload notices on client-facing pages",
@@ -25,6 +26,9 @@ export default async function AdminSettingsPage() {
   const hasResendFrom = !!process.env.RESEND_FROM_EMAIL?.trim()
   const hasCronSecret = !!process.env.CRON_SECRET?.trim()
   const hasCalWebhook = !!process.env.CALCOM_WEBHOOK_SECRET?.trim()
+  const hasGa = !!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim()
+  const hasMetaPixel = !!process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim()
+  const hasReviewLink = !!process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL?.trim()
 
   return (
     <div className="space-y-6">
@@ -82,6 +86,18 @@ export default async function AdminSettingsPage() {
               <li className="rounded-lg border border-border px-3 py-2">
                 Cal.com webhook secret:{" "}
                 <span className="font-semibold text-foreground">{hasCalWebhook ? "set" : "optional"}</span>
+              </li>
+              <li className="rounded-lg border border-border px-3 py-2">
+                GA4 measurement ID (consent-gated):{" "}
+                <span className="font-semibold text-foreground">{hasGa ? "set" : "optional"}</span>
+              </li>
+              <li className="rounded-lg border border-border px-3 py-2">
+                Meta Pixel ID (consent-gated):{" "}
+                <span className="font-semibold text-foreground">{hasMetaPixel ? "set" : "optional"}</span>
+              </li>
+              <li className="rounded-lg border border-border px-3 py-2">
+                Public review URL (post-complete emails):{" "}
+                <span className="font-semibold text-foreground">{hasReviewLink ? "set" : "optional"}</span>
               </li>
             </ul>
           </div>

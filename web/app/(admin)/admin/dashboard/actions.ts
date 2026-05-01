@@ -1,19 +1,48 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import { schedulePostServiceEmailsAfterReturnStatusChange } from "@/lib/post-service-email-queue"
+import { createClient } from "@/lib/supabase/server"
 import type { ReturnStatus } from "@/types/database"
 
 export async function updateReturnStatus(returnId: string, status: ReturnStatus) {
   const supabase = await createClient()
-  const { error } = await supabase
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: "Unauthorized" }
+
+  const profileRes = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+  const role = (profileRes.data as { role: string } | null)?.role ?? ""
+  if (role !== "staff" && role !== "admin") return { error: "Forbidden" }
+
+  const { data: prevRow, error: fetchErr } = await supabase
     .from("tax_returns")
-    .update({ status } as never)
+    .select("status, client_id")
     .eq("id", returnId)
+    .single()
+
+  if (fetchErr || !prevRow) return { error: fetchErr?.message ?? "Return not found" }
+
+  const previousStatus = (prevRow as { status: ReturnStatus }).status
+  const clientId = (prevRow as { client_id: string }).client_id
+
+  const { error } = await supabase.from("tax_returns").update({ status } as never).eq("id", returnId)
 
   if (error) return { error: error.message }
+
+  void schedulePostServiceEmailsAfterReturnStatusChange({
+    taxReturnId: returnId,
+    previousStatus,
+    nextStatus: status,
+  })
+
   revalidatePath("/admin/dashboard")
   revalidatePath("/admin/clients")
+  revalidatePath(`/admin/clients/${clientId}`)
+  revalidatePath("/portal/dashboard")
+  revalidatePath("/portal/status")
+
   return { success: true }
 }
 

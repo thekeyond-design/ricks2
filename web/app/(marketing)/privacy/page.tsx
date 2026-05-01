@@ -13,6 +13,16 @@ export default function PrivacyPage() {
           badge="Data Protection"
         />
         <section className="rounded-2xl border bg-white p-5 shadow-sm">
+          <h2 className="text-base font-semibold text-foreground">Analytics &amp; advertising</h2>
+          <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+            On public marketing pages we may offer optional measurement (for example Google Analytics or Meta Pixel)
+            to understand campaign performance. Tags load only after you accept through the on-site banner, and only
+            when our team has configured those tools. You can change your mind anytime by clearing site cookies for
+            this domain.
+          </p>
+        </section>
+
+        <section className="rounded-2xl border bg-white p-5 shadow-sm">
           <h2 className="text-base font-semibold text-foreground">Key principles</h2>
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/20 px-3 py-1.5 text-xs font-medium text-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-gold" /> Secure portal workflow required for sensitive documents

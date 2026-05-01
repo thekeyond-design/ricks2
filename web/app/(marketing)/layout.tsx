@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/marketing/site-header"
 import { SiteFooter } from "@/components/marketing/site-footer"
+import { MarketingConsentGate } from "@/components/marketing/marketing-consent-gate"
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -10,6 +11,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         <SiteHeader />
         <main className="relative flex-1">{children}</main>
         <SiteFooter />
+        <MarketingConsentGate />
       </div>
     </div>
   )

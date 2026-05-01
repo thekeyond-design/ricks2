@@ -7,6 +7,12 @@ import {
   buildNoUploadEmail,
   buildNurtureLeadEmail,
   buildPaidNoSignupEmail,
+  buildPostFiledBookkeepingEmail,
+  buildPostFiledEstateReferralEmail,
+  buildPostFiledSubscriptionEmail,
+  buildPostFiledTaxPlanningEmail,
+  buildReferralReminderSoftEmail,
+  buildReviewRequestMilestoneEmail,
 } from "@/lib/email-templates"
 import { isResendOutboundConfigured } from "@/lib/email-outbound"
 import { sendTransactionalEmail } from "@/lib/resend-mail"
@@ -226,6 +232,24 @@ async function quoteStillAwaitingPortalSignup(admin: Admin, quoteToken: string) 
   return Boolean(row?.status === "paid" && !row?.portal_signup_at)
 }
 
+async function returnAtLeastFiled(admin: Admin, taxReturnId: string) {
+  const { data } = await admin.from("tax_returns").select("status").eq("id", taxReturnId).maybeSingle()
+  const s = (data as { status?: string } | null)?.status
+  return s === "filed" || s === "complete"
+}
+
+async function returnStillComplete(admin: Admin, taxReturnId: string) {
+  const { data } = await admin.from("tax_returns").select("status").eq("id", taxReturnId).maybeSingle()
+  return (data as { status?: string } | null)?.status === "complete"
+}
+
+function payloadTaxYear(payload: Record<string, unknown>): number {
+  const y = payload.tax_year
+  if (typeof y === "number" && Number.isFinite(y)) return y
+  if (typeof y === "string" && Number.isFinite(Number(y))) return Number(y)
+  return new Date().getFullYear() - 1
+}
+
 export async function processScheduledEmail(admin: Admin, row: ScheduledEmailRow) {
   const payload = row.payload ?? {}
 
@@ -256,6 +280,28 @@ export async function processScheduledEmail(admin: Admin, row: ScheduledEmailRow
         await admin.from("scheduled_emails").update({ status: "cancelled" } as never).eq("id", row.id)
         return
       }
+    }
+  }
+
+  const postFiledTemplates = new Set([
+    "post_filed_tax_planning",
+    "post_filed_bookkeeping",
+    "post_filed_estate_referral",
+    "post_filed_subscription",
+  ])
+  if (postFiledTemplates.has(row.template_key)) {
+    const tid = typeof payload.tax_return_id === "string" ? payload.tax_return_id : ""
+    if (!tid || !(await returnAtLeastFiled(admin, tid))) {
+      await admin.from("scheduled_emails").update({ status: "cancelled" } as never).eq("id", row.id)
+      return
+    }
+  }
+
+  if (row.template_key === "review_request_milestone" || row.template_key === "referral_reminder_soft") {
+    const tid = typeof payload.tax_return_id === "string" ? payload.tax_return_id : ""
+    if (!tid || !(await returnStillComplete(admin, tid))) {
+      await admin.from("scheduled_emails").update({ status: "cancelled" } as never).eq("id", row.id)
+      return
     }
   }
 
@@ -297,6 +343,18 @@ export async function processScheduledEmail(admin: Admin, row: ScheduledEmailRow
       attendeeName: typeof payload.attendee_name === "string" ? payload.attendee_name : null,
       startLabel: typeof payload.start_label === "string" ? payload.start_label : "your appointment",
     }))
+  } else if (row.template_key === "post_filed_tax_planning") {
+    ;({ subject, html } = buildPostFiledTaxPlanningEmail(payloadTaxYear(payload)))
+  } else if (row.template_key === "post_filed_bookkeeping") {
+    ;({ subject, html } = buildPostFiledBookkeepingEmail(payloadTaxYear(payload)))
+  } else if (row.template_key === "post_filed_estate_referral") {
+    ;({ subject, html } = buildPostFiledEstateReferralEmail(payloadTaxYear(payload)))
+  } else if (row.template_key === "post_filed_subscription") {
+    ;({ subject, html } = buildPostFiledSubscriptionEmail(payloadTaxYear(payload)))
+  } else if (row.template_key === "review_request_milestone") {
+    ;({ subject, html } = buildReviewRequestMilestoneEmail(payloadTaxYear(payload)))
+  } else if (row.template_key === "referral_reminder_soft") {
+    ;({ subject, html } = buildReferralReminderSoftEmail(payloadTaxYear(payload)))
   } else {
     await admin
       .from("scheduled_emails")

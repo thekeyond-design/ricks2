@@ -86,3 +86,69 @@ export function buildBookingReminder(input: { attendeeName: string | null; start
   )
   return { subject, html }
 }
+
+const reviewUrl = () => process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL?.trim() ?? ""
+
+export function buildPostFiledTaxPlanningEmail(taxYear: number) {
+  const base = site()
+  const subject = `Now that ${taxYear} is filed — a quick planning idea`
+  const html = wrap(
+    subject,
+    `<p>Hi,</p><p>With your ${taxYear} return filed, it is a natural time to look ahead: estimated payments, retirement contributions, and timing for next year.</p><p><a href="${base}/advanced-planning" style="color:#c8821a;font-weight:600">Explore advanced planning →</a></p><p>Reply if you would like a short planning touchpoint on the calendar.</p>`
+  )
+  return { subject, html }
+}
+
+export function buildPostFiledBookkeepingEmail(taxYear: number) {
+  const base = site()
+  const subject = `Keep ${taxYear} momentum — bookkeeping & advisory`
+  const html = wrap(
+    subject,
+    `<p>Hi,</p><p>Many clients move from tax season into lighter-touch bookkeeping or quarterly reviews so there are no year-end surprises.</p><p><a href="${base}/bookkeeping-payroll" style="color:#c8821a;font-weight:600">Bookkeeping & payroll →</a> · <a href="${base}/business-services" style="color:#1a2744;font-weight:600">Business services →</a></p>`
+  )
+  return { subject, html }
+}
+
+export function buildPostFiledEstateReferralEmail(taxYear: number) {
+  const base = site()
+  const subject = `Insurance & estate coordination (referral partners)`
+  const html = wrap(
+    subject,
+    `<p>Hi,</p><p>After ${taxYear} filing, some families want introductions to licensed insurance or estate attorneys we trust. We do not sell those products — we only coordinate warm introductions when it fits your goals.</p><p><a href="${base}/contact" style="color:#c8821a;font-weight:600">Request an introduction →</a></p>`
+  )
+  return { subject, html }
+}
+
+export function buildPostFiledSubscriptionEmail(taxYear: number) {
+  const base = site()
+  const subject = `Ongoing support after ${taxYear} filing`
+  const html = wrap(
+    subject,
+    `<p>Hi,</p><p>If you would like recurring bookkeeping, payroll, or advisory check-ins, we can propose a simple monthly rhythm that matches your business.</p><p><a href="${base}/contact#schedule" style="color:#c8821a;font-weight:600">Schedule a follow-up →</a> · <a href="${base}/pricing" style="color:#1a2744">View pricing context →</a></p>`
+  )
+  return { subject, html }
+}
+
+export function buildReviewRequestMilestoneEmail(taxYear: number) {
+  const base = site()
+  const subject = `Thank you — quick favor for your ${taxYear} return`
+  const url = reviewUrl()
+  const reviewBlock = url
+    ? `<p><a href="${url}" style="color:#c8821a;font-weight:600">Leave a short review →</a></p>`
+    : `<p>If you were happy with our work, reply to this message and we will send the best link for a short public review.</p>`
+  const html = wrap(
+    subject,
+    `<p>Hi,</p><p>Your ${taxYear} return is wrapped up on our side. If everything met your expectations, a sentence or two in a review helps other local families find dependable help.</p>${reviewBlock}<p>Thank you again for trusting us with your taxes.</p><p><a href="${base}/portal/messages" style="color:#1a2744">Message the team →</a></p>`
+  )
+  return { subject, html }
+}
+
+export function buildReferralReminderSoftEmail(taxYear: number) {
+  const base = site()
+  const subject = `Know someone who needs calm, organized tax help?`
+  const html = wrap(
+    subject,
+    `<p>Hi,</p><p>Many of our best new clients still come from referrals. If a friend or colleague is stressed about ${taxYear} or next year, feel free to forward our site or have them mention your name when they reach out.</p><p><a href="${base}/" style="color:#c8821a;font-weight:600">Share our homepage →</a></p>`
+  )
+  return { subject, html }
+}
