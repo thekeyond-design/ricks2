@@ -1,0 +1,12 @@
+# Rick Accounting — project docs
+
+Internal reference for **security**, **deployment**, and **how the app is wired**. The Next.js app lives under `web/`.
+
+| Doc | Purpose |
+|-----|---------|
+| [SECURITY.md](./SECURITY.md) | Secrets, auth boundaries, what must stay server-only, consent and third-party tags. |
+| [OPERATIONS.md](./OPERATIONS.md) | Supabase migrations, Vercel/cron, env checklist, email and webhook surfaces. |
+
+**Environment template:** copy `web/.env.local.example` to `web/.env.local` (never commit `.env.local`).
+
+**Live deploy sweep (non-secret flags):** staff can open `/admin/settings` in production for a read-only checklist of configured env groups.
