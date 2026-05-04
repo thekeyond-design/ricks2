@@ -4,11 +4,6 @@ import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { staffAdminPage } from "@/lib/staff-console-path"
 
-function getServiceSummary(serviceType: string | null) {
-  if (!serviceType) return "General advisory support"
-  return serviceType.replaceAll("_", " ")
-}
-
 type SupabaseServer = Awaited<ReturnType<typeof createClient>>
 
 async function fetchLatestIntakeSnapshot(supabase: SupabaseServer, clientId: string) {
@@ -28,51 +23,6 @@ async function fetchLatestIntakeSnapshot(supabase: SupabaseServer, clientId: str
   } | null
 }
 
-async function executeStubAgentPipeline(
-  supabase: SupabaseServer,
-  runId: string,
-  clientId: string,
-  taxReturnId: string | null,
-  taxYear: number | null,
-  serviceType: string | null
-) {
-  const [docsCountRes, returnRes] = await Promise.all([
-    supabase.from("documents").select("id", { count: "exact", head: true }).eq("client_id", clientId),
-    taxReturnId
-      ? supabase.from("tax_returns").select("status, tax_year").eq("id", taxReturnId).eq("client_id", clientId).maybeSingle()
-      : Promise.resolve({ data: null as { status: string; tax_year: number } | null }),
-  ])
-
-  const docCount = docsCountRes.count ?? 0
-  const ret = returnRes.data as { status: string; tax_year: number } | null
-
-  await supabase.from("agent_runs").update({ status: "running" } as never).eq("id", runId)
-
-  await supabase
-    .from("agent_runs")
-    .update({
-      status: "completed",
-      output_payload: {
-        summary: `Prepared a draft plan for ${getServiceSummary(serviceType)}. Intake snapshot: ${docCount} document(s) on file${
-          ret?.status ? `; return status ${ret.status}` : ""
-        }.`,
-        intake_snapshot: {
-          documentCount: docCount,
-          linkedReturnStatus: ret?.status ?? null,
-          linkedTaxYear: ret?.tax_year ?? taxYear,
-        },
-        recommended_next_steps: [
-          "Validate all uploaded source documents",
-          "Review missing item checklist against organizer responses",
-          "Draft client-safe status message for review",
-        ],
-        draft_client_message:
-          "We reviewed your intake and are preparing your return plan. We may request one or two additional documents shortly.",
-      },
-    } as never)
-    .eq("id", runId)
-}
-
 export async function queueAgentRun(formData: FormData) {
   const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
   const taxReturnId = (formData.get("taxReturnId") as string | null)?.trim() || null
@@ -82,6 +32,8 @@ export async function queueAgentRun(formData: FormData) {
   const priority = (formData.get("priority") as string | null)?.trim() ?? "normal"
   const constraints = (formData.get("constraints") as string | null)?.trim() ?? ""
   const notes = (formData.get("notes") as string | null)?.trim() ?? ""
+  const agentKind = ((formData.get("agentKind") as string | null)?.trim() ?? "tax") as "tax" | "bookkeeping"
+  const importBatchId = (formData.get("importBatchId") as string | null)?.trim() || null
 
   if (!clientId || !taskGoal) return
 
@@ -101,13 +53,16 @@ export async function queueAgentRun(formData: FormData) {
       tax_return_id: taxReturnId,
       requested_by: user.id,
       status: "queued",
+      agent_kind: agentKind,
       input_payload: {
+        agentKind,
         taskGoal,
         priority,
         constraints,
         notes,
         taxYear: Number.isNaN(taxYear) ? null : taxYear,
         serviceType,
+        import_batch_id: importBatchId,
         latest_intake_snapshot: latestIntake
           ? {
               id: latestIntake.id,
@@ -123,17 +78,7 @@ export async function queueAgentRun(formData: FormData) {
 
   if (error || !run) return
 
-  const runId = (run as { id: string }).id
-
-  await executeStubAgentPipeline(
-    supabase,
-    runId,
-    clientId,
-    taxReturnId,
-    Number.isNaN(taxYear) ? null : taxYear,
-    serviceType
-  )
-
+  // The Ricks-Agent worker will pick this up from the "queued" status and execute it.
   revalidatePath(staffAdminPage(`/clients/${clientId}`))
   revalidatePath(staffAdminPage("/agents"))
 }
@@ -310,31 +255,24 @@ export async function rerunRejectedAgentRun(formData: FormData) {
     }
   }
 
-  const { data: run, error } = await supabase
+  const agentKind = typeof input.agentKind === "string" ? input.agentKind : "tax"
+
+  const { error } = await supabase
     .from("agent_runs")
     .insert({
       client_id: clientId,
       tax_return_id: pr.tax_return_id,
       requested_by: user.id,
       status: "queued",
+      agent_kind: agentKind,
       input_payload: input,
     } as never)
     .select("id")
     .single()
 
-  if (error || !run) return
+  if (error) return
 
-  const newId = (run as { id: string }).id
-
-  await executeStubAgentPipeline(
-    supabase,
-    newId,
-    clientId,
-    pr.tax_return_id,
-    Number.isNaN(taxYear) ? null : taxYear,
-    serviceType
-  )
-
+  // Worker picks up the queued run and executes it.
   revalidatePath(staffAdminPage(`/clients/${clientId}`))
   revalidatePath(staffAdminPage("/agents"))
 }

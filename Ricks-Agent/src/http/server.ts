@@ -2,7 +2,7 @@ import http from "node:http"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Env } from "../config/env.js"
 import { processAgentRun } from "../jobs/process-agent-run.js"
-import type { AgentRunInputPayload } from "../types/agent-run.js"
+import type { AgentRunInputPayload, AgentKind } from "../types/agent-run.js"
 
 /** Minimal webhook server stub: secure and extend for Supabase Edge / queue integration. */
 export function startHttpServer(env: Env, supabase: SupabaseClient): http.Server {
@@ -48,7 +48,7 @@ export function startHttpServer(env: Env, supabase: SupabaseClient): http.Server
 
     const { data: run, error } = await supabase
       .from("agent_runs")
-      .select("id, client_id, tax_return_id, input_payload, status")
+      .select("id, client_id, tax_return_id, input_payload, status, agent_kind")
       .eq("id", runId)
       .maybeSingle()
 
@@ -63,6 +63,7 @@ export function startHttpServer(env: Env, supabase: SupabaseClient): http.Server
       client_id: string
       tax_return_id: string | null
       input_payload: AgentRunInputPayload & Record<string, unknown>
+      agent_kind: AgentKind
       status: string
     }
 
@@ -72,7 +73,8 @@ export function startHttpServer(env: Env, supabase: SupabaseClient): http.Server
       return
     }
 
-    await processAgentRun(supabase, r.id, r.client_id, r.tax_return_id, r.input_payload)
+    const input: AgentRunInputPayload = { ...r.input_payload, agentKind: r.agent_kind }
+    await processAgentRun(supabase, env, r.id, r.client_id, r.tax_return_id, input)
 
     res.writeHead(202, { "Content-Type": "application/json" })
     res.end(JSON.stringify({ accepted: true, runId }))

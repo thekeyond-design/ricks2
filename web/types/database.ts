@@ -1,4 +1,5 @@
 export type UserRole = "client" | "staff" | "admin"
+export type AgentKind = "tax" | "bookkeeping"
 
 export type ReturnStatus =
   | "received"
@@ -120,11 +121,71 @@ export interface AgentRun {
   tax_return_id: string | null
   requested_by: string
   status: AgentRunStatus
+  agent_kind: AgentKind
   input_payload: Record<string, unknown>
   output_payload: Record<string, unknown> | null
   error_message: string | null
   created_at: string
   updated_at: string
+}
+
+export interface ImportBatch {
+  id: string
+  client_id: string
+  agent_run_id: string | null
+  agent_kind: AgentKind
+  tax_return_id: string | null
+  label: string | null
+  source_filename: string | null
+  content_hash: string
+  metadata: Record<string, unknown>
+  created_by: string | null
+  created_at: string
+}
+
+export interface NormalizedTransaction {
+  id: string
+  import_batch_id: string
+  row_index: number
+  posted_on: string | null
+  description: string | null
+  amount: number | null
+  raw: Record<string, string>
+  created_at: string
+}
+
+export interface ClassificationResult {
+  id: string
+  normalized_transaction_id: string
+  agent_kind: AgentKind
+  suggested_category: string
+  confidence: number
+  rationale: string | null
+  risk_level: string
+  evidence_status: string
+  reviewer_status: string
+  created_at: string
+}
+
+export interface ExportArtifact {
+  id: string
+  client_id: string
+  agent_run_id: string
+  agent_kind: AgentKind
+  format: string
+  file_name: string
+  content: string
+  content_hash: string
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export interface AgentAuditEvent {
+  id: string
+  agent_run_id: string
+  event_type: string
+  details: Record<string, unknown>
+  created_at: string
 }
 
 export interface AuditLog {
@@ -286,6 +347,36 @@ export interface Database {
         Update: Partial<AgentRun>
         Relationships: []
       }
+      import_batches: {
+        Row: ImportBatch
+        Insert: Partial<ImportBatch>
+        Update: Partial<ImportBatch>
+        Relationships: []
+      }
+      normalized_transactions: {
+        Row: NormalizedTransaction
+        Insert: Partial<NormalizedTransaction>
+        Update: Partial<NormalizedTransaction>
+        Relationships: []
+      }
+      classification_results: {
+        Row: ClassificationResult
+        Insert: Partial<ClassificationResult>
+        Update: Partial<ClassificationResult>
+        Relationships: []
+      }
+      export_artifacts: {
+        Row: ExportArtifact
+        Insert: Partial<ExportArtifact>
+        Update: Partial<ExportArtifact>
+        Relationships: []
+      }
+      agent_audit_events: {
+        Row: AgentAuditEvent
+        Insert: Partial<AgentAuditEvent>
+        Update: Partial<AgentAuditEvent>
+        Relationships: []
+      }
       audit_log: {
         Row: AuditLog
         Insert: Partial<AuditLog>
@@ -339,6 +430,7 @@ export interface Database {
       service_type: ServiceType
       appointment_channel: AppointmentChannel
       agent_run_status: AgentRunStatus
+      agent_kind: AgentKind
     }
   }
 }

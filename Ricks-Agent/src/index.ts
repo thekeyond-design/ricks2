@@ -18,9 +18,9 @@ async function main() {
   process.on("SIGTERM", () => controller.abort())
 
   console.log(
-    `ricks-agent worker polling every ${env.WORKER_POLL_INTERVAL_MS}ms (batch ${env.WORKER_BATCH_SIZE})`
+    `ricks-agent worker polling every ${env.WORKER_POLL_INTERVAL_MS}ms (batch ${env.WORKER_BATCH_SIZE}) [provider: ${env.AI_PROVIDER}]`
   )
-  await runWorkerLoop(supabase, env.WORKER_POLL_INTERVAL_MS, env.WORKER_BATCH_SIZE, controller.signal)
+  await runWorkerLoop(supabase, env, env.WORKER_POLL_INTERVAL_MS, env.WORKER_BATCH_SIZE, controller.signal)
 }
 
 main().catch((e) => {

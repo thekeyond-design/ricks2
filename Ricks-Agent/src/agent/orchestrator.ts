@@ -1,15 +1,25 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import type { AgentRunInputPayload } from "../types/agent-run.js"
+import type { AgentRunInputPayload, AgentRunOutputPayload, AgentKind } from "../types/agent-run.js"
+import type { Env } from "../config/env.js"
+import { runBookkeepingAgentRun } from "../agents/bookkeeping/run.js"
+import { runTaxAgentRun } from "../agents/tax/run.js"
 
 /**
- * Future home of the LLM tool loop (model + `toolRegistry` + Supabase tools).
- * `processAgentRun` should delegate here once providers are wired.
+ * Main orchestrator — routes to the correct agent based on agentKind.
+ * Returns a typed output payload ready to be written to agent_runs.output_payload.
  */
 export async function runAgentOrchestration(
-  _supabase: SupabaseClient,
-  _clientId: string,
-  _taxReturnId: string | null,
-  _input: AgentRunInputPayload
-): Promise<Record<string, unknown>> {
-  return {}
+  supabase: SupabaseClient,
+  env: Env,
+  runId: string,
+  clientId: string,
+  taxReturnId: string | null,
+  input: AgentRunInputPayload
+): Promise<AgentRunOutputPayload> {
+  const kind: AgentKind = input.agentKind === "bookkeeping" ? "bookkeeping" : "tax"
+
+  if (kind === "bookkeeping") {
+    return runBookkeepingAgentRun(supabase, env, runId, clientId, taxReturnId, input)
+  }
+  return runTaxAgentRun(supabase, env, runId, clientId, taxReturnId, input)
 }

@@ -7,6 +7,8 @@ import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { sendStaffMessage } from "./message-actions"
 import { createTaxReturn } from "./return-actions"
 import { queueAgentRun, approveAgentRun, rejectAgentRun, rerunRejectedAgentRun } from "./agent-actions"
+import { getExportArtifacts } from "./import-actions"
+import { AgentImportDock } from "@/components/admin/agent-import-dock"
 import { Calendar, MessageSquare, Bot, Sparkles, ClipboardList } from "lucide-react"
 import type { ReturnStatus, Message, AgentRun, AgentRunStatus } from "@/types/database"
 import { ClientDigitalFolder, type ClientTimelineEvent } from "@/components/admin/client-digital-folder"
@@ -65,10 +67,10 @@ export default async function ClientFolderPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ clientId: string }>
+  params: Promise<{ clientId: string; staffSegment: string }>
   searchParams: Promise<{ returnCreated?: string; returnError?: string }>
 }) {
-  const { clientId } = await params
+  const { clientId, staffSegment } = await params
   const sp = await searchParams
   const supabase = await createClient()
 
@@ -83,7 +85,7 @@ export default async function ClientFolderPage({
     .eq("sender_role", "client")
     .is("read_at", null)
 
-  const [returnsRes, docsRes, profileRes, messagesRes, agentRunsRes, intakeRes] = await Promise.all([
+  const [returnsRes, docsRes, profileRes, messagesRes, agentRunsRes, intakeRes, artifactsRes] = await Promise.all([
     supabase.from("tax_returns").select("id, tax_year, service_type, status, internal_notes, created_at, updated_at").eq("client_id", clientId).order("tax_year", { ascending: false }),
     supabase
       .from("documents")
@@ -104,6 +106,7 @@ export default async function ClientFolderPage({
       .eq("client_id", clientId)
       .order("created_at", { ascending: false })
       .limit(5),
+    getExportArtifacts(clientId),
   ])
 
   const returns   = (returnsRes.data ?? []) as { id: string; tax_year: number; service_type: string; status: ReturnStatus; internal_notes: string | null; created_at: string; updated_at: string }[]
@@ -129,6 +132,14 @@ export default async function ClientFolderPage({
     staff_summary: string
     created_at: string
     profile_id: string | null
+  }[]
+  const recentArtifacts = (artifactsRes ?? []) as {
+    id: string
+    agent_kind: "tax" | "bookkeeping"
+    format: string
+    file_name: string
+    content_hash: string
+    created_at: string
   }[]
   const activeReturn = returns[0] ?? null
   const defaultTaxYear = activeReturn?.tax_year ?? new Date().getFullYear() - 1
@@ -420,6 +431,15 @@ export default async function ClientFolderPage({
         <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
           <Bot className="w-4 h-4 text-muted-foreground" /> Agent Dock
         </h2>
+
+        {/* Import / Export rail */}
+        <AgentImportDock
+          clientId={clientId}
+          taxReturnId={activeReturn?.id ?? null}
+          staffSegment={staffSegment}
+          recentArtifacts={recentArtifacts}
+        />
+
         <div className="rounded-xl border bg-white p-5 shadow-sm space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -435,6 +455,26 @@ export default async function ClientFolderPage({
 
           <form action={queueAgentRun} className="grid gap-3 md:grid-cols-2">
             <input type="hidden" name="clientId" value={clientId} />
+            <label className="text-xs text-muted-foreground space-y-1 md:col-span-2">
+              <span className="font-semibold text-foreground">Agent Type</span>
+              <select
+                name="agentKind"
+                defaultValue="tax"
+                className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gold"
+              >
+                <option value="tax">Tax Agent</option>
+                <option value="bookkeeping">Bookkeeping Agent</option>
+              </select>
+            </label>
+            <label className="text-xs text-muted-foreground space-y-1 md:col-span-2">
+              <span className="font-semibold text-foreground">Import Batch ID (optional)</span>
+              <input
+                type="text"
+                name="importBatchId"
+                placeholder="Paste batch ID from an import above to include transaction data"
+                className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm font-mono outline-none focus:ring-2 focus:ring-gold"
+              />
+            </label>
             <label className="text-xs text-muted-foreground space-y-1 md:col-span-2">
               <span className="font-semibold text-foreground">Link to return (optional)</span>
               <select

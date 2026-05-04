@@ -1,5 +1,8 @@
+export type AgentKind = "tax" | "bookkeeping"
+
 /** Mirrors `agent_runs.input_payload` from the web app queue form. */
 export interface AgentRunInputPayload {
+  agentKind?: AgentKind
   taskGoal: string
   priority?: string
   constraints?: string
@@ -7,23 +10,71 @@ export interface AgentRunInputPayload {
   taxYear?: number | null
   serviceType?: string | null
   retryOfRunId?: string
+  /** Populated automatically from the latest intake snapshot before queuing. */
+  latest_intake_snapshot?: {
+    id: string
+    staff_summary: string
+    situation_keys: string[]
+    created_at: string
+  } | null
+  /** For import-based runs: the batch ID created before the run was queued. */
+  import_batch_id?: string | null
 }
 
-/** Shape aligned with current stub output; extend as the real agent grows. */
-export interface AgentRunOutputPayload {
+/** Shared snapshot data written into every run output (bookkeeping + tax). */
+export interface AgentRunIntakeSnapshot {
+  documentCount: number
+  linkedReturnStatus: string | null
+  linkedTaxYear: number | null
+  importBatchId?: string | null
+}
+
+/** Output shape for the Tax Agent. */
+export interface TaxAgentOutputPayload {
+  agentKind: "tax"
   summary: string
-  intake_snapshot?: {
-    documentCount: number
-    linkedReturnStatus: string | null
-    linkedTaxYear: number | null
-  }
+  intake_snapshot?: AgentRunIntakeSnapshot
   recommended_next_steps?: string[]
   draft_client_message?: string
-  /** Set after staff approval in the web app; worker may omit. */
+  deduction_matrix?: DeductionItem[]
+  missing_items?: string[]
+  drake_packet_ref?: string | null
+  audit_binder_ref?: string | null
+  export_artifact_ids?: string[]
   approved_at?: string
   approved_by?: string
   published_client_message?: string
 }
+
+/** Output shape for the Bookkeeping Agent. */
+export interface BookkeepingAgentOutputPayload {
+  agentKind: "bookkeeping"
+  summary: string
+  intake_snapshot?: AgentRunIntakeSnapshot
+  recommended_next_steps?: string[]
+  draft_client_message?: string
+  classified_count?: number
+  flagged_count?: number
+  low_confidence_count?: number
+  export_artifact_ids?: string[]
+  approved_at?: string
+  approved_by?: string
+  published_client_message?: string
+}
+
+export interface DeductionItem {
+  name: string
+  category: string
+  amount: number | null
+  evidence_status: "supported" | "missing" | "attestation_needed" | "allocation_needed" | "reviewer_only"
+  risk_level: "low" | "medium" | "high" | "do_not_claim"
+  rationale: string
+  client_question?: string
+  reviewer_note?: string
+  recommended_action: "include" | "ask_client" | "reviewer_only" | "exclude"
+}
+
+export type AgentRunOutputPayload = TaxAgentOutputPayload | BookkeepingAgentOutputPayload
 
 export type AgentRunStatus =
   | "draft"
@@ -40,6 +91,7 @@ export interface AgentRunRow {
   tax_return_id: string | null
   requested_by: string
   status: AgentRunStatus
+  agent_kind: AgentKind
   input_payload: AgentRunInputPayload & Record<string, unknown>
   output_payload: AgentRunOutputPayload | null
   error_message: string | null

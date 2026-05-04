@@ -12,6 +12,13 @@ const envSchema = z.object({
   HTTP_PORT: z.coerce.number().int().positive().default(8787),
   AGENT_WEBHOOK_SECRET: z.string().optional(),
   AGENT_MODE: z.enum(["worker", "http"]).default("worker"),
+  /** Which model provider to use for LLM reasoning (openai | anthropic). Default: openai. */
+  AI_PROVIDER: z.enum(["openai", "anthropic"]).default("openai"),
+  /** Model name — defaults match provider best practice; override in env if needed. */
+  OPENAI_MODEL: z.string().default("gpt-4o"),
+  ANTHROPIC_MODEL: z.string().default("claude-opus-4-7-thinking-xhigh"),
+  /** Max tokens for structured output responses per agent call. */
+  AI_MAX_TOKENS: z.coerce.number().int().positive().default(4096),
 })
 
 export type Env = z.infer<typeof envSchema>
