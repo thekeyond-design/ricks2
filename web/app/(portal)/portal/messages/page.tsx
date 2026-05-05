@@ -8,7 +8,16 @@ import { MessageSquare, ShieldCheck, BellRing } from "lucide-react"
 
 export const metadata = { title: "Messages | Rick Accounting" }
 
-export default async function PortalMessagesPage() {
+export default async function PortalMessagesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ preset?: string }>
+}) {
+  const sp = await searchParams
+  const preset = sp.preset === "return-copy"
+    ? "Hi team — can you help me get a copy of my completed return? If there is a preparation or retrieval fee, please let me know before processing."
+    : ""
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -105,7 +114,8 @@ export default async function PortalMessagesPage() {
           required
           rows={4}
           maxLength={2000}
-          placeholder="Type your question or update for our team..."
+          defaultValue={preset}
+          placeholder={preset ? undefined : "Type your question or update for our team..."}
           className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gold"
         />
         <div className="flex items-center justify-between gap-3">

@@ -13,6 +13,7 @@ const portalLinks = [
   { label: "Upload Docs", href: "/portal/upload" },
   { label: "Organizer", href: "/portal/organizer" },
   { label: "Status", href: "/portal/status" },
+  { label: "Agent Updates", href: "/portal/agent-status" },
   { label: "Messages", href: "/portal/messages" },
   { label: "Schedule", href: "/portal/schedule" },
 ]

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Shield, MapPin, Wifi, Calendar } from "lucide-react"
+import { Shield, MapPin, Wifi, Calendar, ExternalLink } from "lucide-react"
 import type { TaxSeasonPhase, TaxSeasonPublicContext } from "@/lib/tax-season"
 
 export function Hero({ season }: { season: TaxSeasonPublicContext }) {
@@ -51,6 +51,17 @@ export function Hero({ season }: { season: TaxSeasonPublicContext }) {
               Book a Consultation
             </Link>
           </div>
+          <p className="mb-8 text-xs text-foreground/60">
+            Need direct federal resources?{" "}
+            <a
+              href="https://www.irs.gov/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-navy hover:text-gold"
+            >
+              Visit IRS.gov <ExternalLink className="h-3 w-3" />
+            </a>
+          </p>
 
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 text-sm text-foreground/60">
             <span className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border/80 bg-white/70 px-3">
