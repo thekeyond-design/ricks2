@@ -20,10 +20,10 @@ export default async function SignupPage({
       return (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-xl">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-navy mb-1">Invite link isn&apos;t valid</h1>
+            <h1 className="text-2xl font-bold text-navy mb-1">This invite link needs a refresh</h1>
             <p className="text-sm text-muted-foreground">
-              This signup link may have expired, already been used, or the address may be wrong. Ask the office for a
-              fresh invite, or use the new-client path if you&apos;re starting services for the first time online.
+              No problem. This can happen if the link expired or was already used. Contact the office and we&apos;ll send
+              a fresh one right away.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -37,7 +37,7 @@ export default async function SignupPage({
               href="/get-started#discovery"
               className="inline-flex h-10 items-center justify-center rounded-lg bg-gold px-4 text-sm font-semibold text-white hover:bg-gold/90"
             >
-              New client — checklist &amp; payment
+              New client? Start here
             </Link>
             <Link
               href="/login"
@@ -56,7 +56,7 @@ export default async function SignupPage({
           <h1 className="text-2xl font-bold text-navy mb-1">Create your account</h1>
           <p className="text-sm text-muted-foreground">
             You&apos;re using an <strong className="text-foreground">existing-client invite</strong>. Use the same email
-            the office sent this link to.
+            address where you received this link.
           </p>
         </div>
 
@@ -76,37 +76,35 @@ export default async function SignupPage({
     return (
       <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-xl">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-navy mb-1">Create your account</h1>
+          <h1 className="text-2xl font-bold text-navy mb-1">Choose the right path</h1>
           <p className="text-sm text-muted-foreground">
-            New accounts open after a completed onboarding payment so your file stays tied to the right record.
+            Pick the option below that matches you and we&apos;ll guide you step-by-step.
           </p>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-950 space-y-3">
-          <p className="font-medium text-foreground">You need the link from after checkout</p>
-          <p className="text-foreground/85">
-            Go through the Sound Familiar checklist, pay the deposit or consultation, then use{" "}
-            <strong className="text-foreground">Continue to signup</strong> on the confirmation page — that link
-            includes your payment reference.
-          </p>
-          <p className="text-foreground/85 border-t border-amber-200/80 pt-3">
-            <strong className="text-foreground">Already a client of the firm?</strong> You don&apos;t pay again online
-            just to use the portal.{" "}
-            <Link href="/existing-customer" className="font-semibold text-navy underline underline-offset-2">
-              Get an invite from the office →
+        <div className="grid gap-3">
+          <div className="rounded-xl border border-border bg-[#fdf7ec] px-4 py-4 text-sm text-foreground/85">
+            <p className="font-medium text-foreground">I already have a portal account</p>
+            <p className="mt-1">Use your existing email and password to sign in.</p>
+            <Link href="/login" className="mt-3 inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:border-gold">
+              Sign in
             </Link>
-          </p>
-          <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap">
-            <Link
-              href="/get-started#discovery"
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-gold px-4 text-sm font-semibold text-white hover:bg-gold/90"
-            >
-              Start checklist &amp; payment
+          </div>
+          <div className="rounded-xl border border-border bg-[#fdf7ec] px-4 py-4 text-sm text-foreground/85">
+            <p className="font-medium text-foreground">I&apos;m a brand-new client</p>
+            <p className="mt-1">
+              Start the checklist first. After payment, you&apos;ll get a personal signup link.
+            </p>
+            <Link href="/get-started#discovery" className="mt-3 inline-flex h-10 items-center justify-center rounded-lg bg-gold px-4 text-sm font-semibold text-white hover:bg-gold/90">
+              Start new client checklist
             </Link>
-            <Link
-              href="/login"
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:border-gold"
-            >
-              I already have an account
+          </div>
+          <div className="rounded-xl border border-border bg-[#fdf7ec] px-4 py-4 text-sm text-foreground/85">
+            <p className="font-medium text-foreground">I&apos;m already a Rick client (new to portal)</p>
+            <p className="mt-1">
+              Request a secure invite from the office so you don&apos;t pay again online.
+            </p>
+            <Link href="/existing-customer" className="mt-3 inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:border-gold">
+              Existing client access
             </Link>
           </div>
         </div>

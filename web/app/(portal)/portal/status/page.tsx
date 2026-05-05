@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ensureClientRecord } from "@/lib/portal/ensure-client"
 import { PortalAccountMissing } from "@/components/portal/portal-account-missing"
 import { StatusTracker } from "@/components/portal/status-tracker"
-import { ArrowRight, FileText, MessageSquare, CalendarClock, ReceiptText, Eye, Bot } from "lucide-react"
+import { ArrowRight, FileText, MessageSquare, CalendarClock, ReceiptText, Eye } from "lucide-react"
 import type { ReturnStatus, TaxReturn, Document } from "@/types/database"
 import { TAX_RETURN_CLIENT_COLUMNS } from "@/lib/portal/tax-return-select"
 
@@ -86,7 +86,7 @@ export default async function PortalStatusPage() {
         <StatusTracker status={status} />
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-4">
+      <section className="grid gap-4 lg:grid-cols-3">
         <Link href="/portal/upload" className="rounded-2xl border bg-white p-4 shadow-sm transition-colors hover:border-gold">
           <UploadCardIcon icon={FileText} />
           <p className="mt-2 text-sm font-semibold text-foreground">Upload More Documents</p>
@@ -104,12 +104,6 @@ export default async function PortalStatusPage() {
           <p className="mt-2 text-sm font-semibold text-foreground">Book a Review Call</p>
           <p className="mt-1 text-xs text-muted-foreground">Need help? Schedule a quick check-in.</p>
           <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-gold">Schedule now <ArrowRight className="h-3 w-3" /></p>
-        </Link>
-        <Link href="/portal/agent-status" className="rounded-2xl border bg-white p-4 shadow-sm transition-colors hover:border-gold">
-          <UploadCardIcon icon={Bot} />
-          <p className="mt-2 text-sm font-semibold text-foreground">Agent Updates</p>
-          <p className="mt-1 text-xs text-muted-foreground">Read approved summaries and answer follow-up questions.</p>
-          <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-gold">Open updates <ArrowRight className="h-3 w-3" /></p>
         </Link>
       </section>
 

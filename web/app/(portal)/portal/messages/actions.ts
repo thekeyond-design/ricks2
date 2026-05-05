@@ -3,10 +3,15 @@
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { staffAdminPage } from "@/lib/staff-console-path"
+import { redirect } from "next/navigation"
+import { containsSensitiveIdPattern } from "@/lib/security/sensitive-input"
 
 export async function sendClientMessage(formData: FormData) {
   const body = (formData.get("body") as string | null)?.trim() ?? ""
   if (!body) return
+  if (containsSensitiveIdPattern(body)) {
+    redirect("/portal/messages?error=sensitive")
+  }
 
   const supabase = await createClient()
   const {
@@ -36,5 +41,6 @@ export async function sendClientMessage(formData: FormData) {
   revalidatePath("/portal/messages")
   revalidatePath("/portal/dashboard")
   revalidatePath(staffAdminPage("/dashboard"))
+  redirect("/portal/messages?sent=1")
 }
 

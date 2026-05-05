@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ensureClientRecord } from "@/lib/portal/ensure-client"
 import { PortalAccountMissing } from "@/components/portal/portal-account-missing"
 import { UploadZone } from "@/components/portal/upload-zone"
+import { QuickScanUploader } from "@/components/portal/quick-scan-uploader"
 import { FileText, ShieldCheck, Smartphone, Clock3 } from "lucide-react"
 
 export const metadata = { title: "Upload Documents | Rick Accounting" }
@@ -42,6 +43,8 @@ export default async function UploadPage() {
       </section>
 
       <div className="rounded-2xl border bg-white p-6 shadow-sm">
+        <QuickScanUploader clientId={clientId} userId={user.id} />
+        <div className="my-5 border-t border-border" />
         <UploadZone clientId={clientId} userId={user.id} />
       </div>
 
@@ -66,6 +69,7 @@ export default async function UploadPage() {
             <li>Use clear photos with all page corners visible.</li>
             <li>One file per document type helps faster review.</li>
             <li>PDF format is best for multi-page statements.</li>
+            <li>For IDs, use the camera scan button above instead of typing numbers.</li>
             <li>Do not send tax documents through regular email.</li>
           </ul>
         </div>

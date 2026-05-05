@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { ensureClientRecord } from "@/lib/portal/ensure-client"
+import { containsSensitiveIdPattern } from "@/lib/security/sensitive-input"
+import { redirect } from "next/navigation"
 
 const QUESTION_KEYS = [
   "w2_income",
@@ -29,6 +31,10 @@ export async function saveOrganizer(formData: FormData) {
   if (!clientId) return
 
   const taxYear = Number(formData.get("tax_year")) || new Date().getFullYear() - 1
+  const notes = String(formData.get("additional_notes") ?? "").trim()
+  if (containsSensitiveIdPattern(notes)) {
+    redirect("/portal/organizer?error=sensitive")
+  }
 
   const payload = QUESTION_KEYS.map((key) => {
     if (key === "additional_notes") {
@@ -36,7 +42,7 @@ export async function saveOrganizer(formData: FormData) {
         client_id: clientId,
         tax_year: taxYear,
         question_key: key,
-        answer: String(formData.get(key) ?? "").trim(),
+        answer: notes,
       }
     }
 
@@ -56,5 +62,6 @@ export async function saveOrganizer(formData: FormData) {
 
   revalidatePath("/portal/organizer")
   revalidatePath("/portal/dashboard")
+  redirect("/portal/organizer?saved=1")
 }
 

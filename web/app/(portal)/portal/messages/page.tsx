@@ -11,12 +11,14 @@ export const metadata = { title: "Messages | Rick Accounting" }
 export default async function PortalMessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ preset?: string }>
+  searchParams: Promise<{ preset?: string; error?: string; sent?: string }>
 }) {
   const sp = await searchParams
   const preset = sp.preset === "return-copy"
     ? "Hi team — can you help me get a copy of my completed return? If there is a preparation or retrieval fee, please let me know before processing."
     : ""
+  const sensitiveError = sp.error === "sensitive"
+  const sentOk = sp.sent === "1"
 
   const supabase = await createClient()
   const {
@@ -68,6 +70,16 @@ export default async function PortalMessagesPage({
       </section>
 
       <section className="rounded-2xl border bg-white shadow-sm">
+        {sensitiveError ? (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            For your protection, please do not type SSNs in messages. Upload a scanned document instead.
+          </div>
+        ) : null}
+        {sentOk ? (
+          <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+            Message sent securely.
+          </div>
+        ) : null}
         {messages.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <MessageSquare className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />

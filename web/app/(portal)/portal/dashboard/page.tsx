@@ -13,7 +13,6 @@ import {
   Clock3,
   CircleCheckBig,
   Sparkles,
-  Bot,
 } from "lucide-react"
 import type { ReturnStatus, TaxReturn, Document, Message } from "@/types/database"
 import { TAX_RETURN_CLIENT_COLUMNS } from "@/lib/portal/tax-return-select"
@@ -145,13 +144,6 @@ export default async function PortalDashboardPage({
       href: "/portal/status",
       icon: FileText,
       desc: "View or request your return package.",
-      tone: "navy",
-    },
-    {
-      label: "Agent Updates",
-      href: "/portal/agent-status",
-      icon: Bot,
-      desc: "See approved summaries and answer follow-ups.",
       tone: "navy",
     },
   ]
@@ -305,7 +297,7 @@ export default async function PortalDashboardPage({
           <h2 className="text-sm font-semibold text-foreground">Quick Actions</h2>
           <p className="text-xs text-muted-foreground">Fast ways to move your return forward</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {quickActions.map(({ label, href, icon: Icon, desc, badge, tone }) => (
             <Link
               key={href}

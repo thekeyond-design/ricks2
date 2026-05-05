@@ -80,7 +80,7 @@ export default async function DiscoveryPlanPage({
 
         <MarketingPageHeader
           title="Your personalized checklist"
-          description="Based on what you told us sounds familiar — here's what to gather before we prepare your file. Exact forms vary; we'll confirm in the portal."
+          description="Based on what you selected, here’s a friendly checklist to help you gather what you likely need. We’ll confirm details with you in the portal."
           badge="Smart intake"
         />
 
@@ -92,8 +92,7 @@ export default async function DiscoveryPlanPage({
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Estimated complexity</p>
               <p className="mt-1 text-lg font-bold text-navy">{tierLabel} tier</p>
               <p className="mt-1 text-xs text-muted-foreground max-w-prose">
-                Based on how many topics you selected — not a final fee. Your preparer confirms scope after documents
-                are in the portal.
+                Based on the topics you selected. This is only a guide — your preparer confirms final scope after review.
               </p>
             </div>
             <span
@@ -113,24 +112,22 @@ export default async function DiscoveryPlanPage({
             <p className="mt-2 leading-relaxed">
               {tier === "complex" ? (
                 <>
-                  <strong className="text-foreground">Onboarding deposit</strong> is still the default path so we can
-                  reserve capacity and start document review. If you want a strategy conversation before committing
-                  fully, the <strong className="text-foreground">consultation</strong> is a lower-cost way to align on
-                  approach first.
+                  We usually recommend the <strong className="text-foreground">onboarding deposit</strong> so we can
+                  reserve your slot and begin review. If you prefer to talk first, choose a{" "}
+                  <strong className="text-foreground">consultation</strong>.
                 </>
               ) : tier === "standard" ? (
                 <>
-                  <strong className="text-foreground">Onboarding deposit</strong> fits most returns like yours — it is
-                  credited toward preparation work after you create your portal account. Choose{" "}
-                  <strong className="text-foreground">consultation</strong> if you prefer a paid planning call before
-                  locking in full prep.
+                  The <strong className="text-foreground">onboarding deposit</strong> fits most returns like yours and
+                  is credited toward prep work. Choose a{" "}
+                  <strong className="text-foreground">consultation</strong> if you want a planning call first.
                 </>
               ) : (
                 <>
-                  <strong className="text-foreground">Onboarding deposit</strong> is the usual next step for a
-                  straightforward return — it credits toward work once you are in the portal.{" "}
-                  <strong className="text-foreground">Consultation</strong> stays available if you want a lighter
-                  touchpoint first.
+                  For a straightforward return, the{" "}
+                  <strong className="text-foreground">onboarding deposit</strong> is the usual next step and credits
+                  toward your work. A <strong className="text-foreground">consultation</strong> is available if you
+                  prefer a lighter first step.
                 </>
               )}
             </p>
@@ -190,7 +187,7 @@ export default async function DiscoveryPlanPage({
         <section className="rounded-2xl border border-border bg-white p-6 shadow-sm">
           <h2 className="text-base font-semibold text-foreground">Choose your next step</h2>
           <p className="mt-2 text-sm text-foreground/70">
-            To begin work, choose a paid path below. You will accept terms in checkout and then continue to signup.
+            Choose the start option that feels right for you. After checkout, you’ll continue directly to secure signup.
           </p>
 
           <div className="mt-4 rounded-xl border border-gold/25 bg-gold-pale/25 p-4 text-sm text-foreground/85">

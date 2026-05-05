@@ -20,7 +20,14 @@ const QUESTIONS = [
   { key: "irs_letters", label: "I received an IRS or state tax notice." },
 ] as const
 
-export default async function OrganizerPage() {
+export default async function OrganizerPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; saved?: string }>
+}) {
+  const sp = await searchParams
+  const sensitiveError = sp.error === "sensitive"
+  const saved = sp.saved === "1"
   const supabase = await createClient()
   const {
     data: { user },
@@ -57,6 +64,17 @@ export default async function OrganizerPage() {
           <Sparkles className="h-3.5 w-3.5" /> Tax year {taxYear}
         </p>
       </section>
+
+      {sensitiveError ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          Please do not type SSNs or full ID numbers in notes. Upload scanned documents through the secure upload page.
+        </p>
+      ) : null}
+      {saved ? (
+        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+          Organizer saved.
+        </p>
+      ) : null}
 
       <form action={saveOrganizer} className="space-y-4">
         <input type="hidden" name="tax_year" value={taxYear} />

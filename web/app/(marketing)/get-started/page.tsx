@@ -6,9 +6,9 @@ import { DiscoverySection } from "@/components/home/discovery-section"
 export const metadata = { title: "Get Started | Rick Accounting" }
 
 const steps = [
-  { icon: Upload, title: "Select what applies", desc: "Use the Sound Familiar checklist to build your tailored intake list." },
-  { icon: CalendarCheck2, title: "Choose paid start path", desc: "Pick either onboarding deposit or lower-cost consultation." },
-  { icon: UserPlus, title: "Then create your account", desc: "After payment, continue to secure signup and portal onboarding." },
+  { icon: Upload, title: "Tell us your situation", desc: "Use the checklist so we can guide you with the right next steps." },
+  { icon: CalendarCheck2, title: "Choose how to begin", desc: "Pick onboarding deposit or a consultation based on what feels right." },
+  { icon: UserPlus, title: "Create your secure account", desc: "After payment, continue to portal signup with your private link." },
 ]
 
 export default async function GetStartedPage({
@@ -24,7 +24,7 @@ export default async function GetStartedPage({
       <div className="container mx-auto max-w-5xl space-y-8 px-4 py-16">
         <MarketingPageHeader
           title="Start Securely"
-          description="Use this guided path to generate your quote, complete payment, then continue to signup and secure onboarding."
+          description="This is a simple guided flow. We help you choose the right path, then move you into secure portal onboarding."
           badge="New Client Onboarding"
         />
 
@@ -35,7 +35,7 @@ export default async function GetStartedPage({
           >
             <AlertCircle className="h-5 w-5 shrink-0 text-amber-700" aria-hidden />
             <p>
-              Checkout did not start — go back through the checklist, accept the terms, and try again.{" "}
+              Checkout did not start. Please go back to the checklist and try again, or call us if you want help.{" "}
               <Link href="/login" className="font-semibold text-amber-950 underline underline-offset-2 hover:text-navy">
                 Existing client? Sign in here.
               </Link>
@@ -78,8 +78,8 @@ export default async function GetStartedPage({
         <section className="rounded-2xl border bg-white p-5 shadow-sm">
           <h2 className="text-base font-semibold text-foreground">How this works now</h2>
           <p className="mt-2 text-sm text-foreground/70">
-            Start with the checklist above, then use <strong className="text-foreground">View my checklist</strong> to
-            open payment (deposit or consultation). After Stripe confirms, continue to signup from that page.
+            Start with the checklist above, then choose your preferred start option. After Stripe confirms, continue to
+            signup from the confirmation page.
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
             <Link

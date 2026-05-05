@@ -5,10 +5,10 @@ import Link from "next/link"
 import { DISCOVERY_SITUATIONS } from "@/lib/discovery-rundown"
 
 const thresholds = [
-  { min: 1, max: 2, message: "We handle this every day. Shouldn't take long at all." },
-  { min: 3, max: 5, message: "A solid return with a few moving pieces — exactly what we're built for." },
-  { min: 6, max: 8, message: "Your return has real complexity. That's where the savings usually are." },
-  { min: 9, max: 10, message: "This is a high-complexity return. Let's talk before you file anything." },
+  { min: 1, max: 2, message: "Great — this looks straightforward and we can keep things simple." },
+  { min: 3, max: 5, message: "Thanks, this gives us a clear picture and helps us prepare smoothly." },
+  { min: 6, max: 8, message: "You have a few moving parts — we’ll guide this carefully step by step." },
+  { min: 9, max: 10, message: "This is more complex, so a quick strategy call may help before filing." },
 ]
 
 function getMessage(count: number): string {
@@ -53,8 +53,8 @@ export function DiscoverySection({ ctaHref = "/get-started", ctaLabel = "Start m
               <em>last year?</em>
             </h2>
             <p className="text-foreground/60 text-lg leading-relaxed mb-10">
-              Check everything that applies. We turn your answers into a concrete checklist — and you can send that
-              summary to our team after you sign up.
+              Check anything that applies to you. We use this to build a personalized checklist and a smoother first
+              appointment.
             </p>
 
             <div className="space-y-3">
@@ -123,15 +123,14 @@ export function DiscoverySection({ ctaHref = "/get-started", ctaLabel = "Start m
               <div className="bg-white p-6">
                 {count === 0 ? (
                   <div className="space-y-3 text-sm text-foreground/60">
-                    <p>✓ We cover all of these scenarios</p>
-                    <p>✓ Nothing gets missed at intake</p>
-                    <p>✓ You only answer what&apos;s relevant to you</p>
+                    <p>✓ We’ll tailor your checklist for you</p>
+                    <p>✓ You can skip anything that doesn’t apply</p>
+                    <p>✓ We review everything again with you if needed</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     <p className="text-sm text-foreground/70">
-                      Get a personalized document checklist and a short summary you can paste to your preparer after
-                      you create a portal account.
+                      You’ll get a personalized checklist and a short summary we can use to prepare your file faster.
                     </p>
                     <Link
                       href={planHref}
@@ -158,8 +157,7 @@ export function DiscoverySection({ ctaHref = "/get-started", ctaLabel = "Start m
 
             {count === 0 && (
               <p className="mt-4 text-center text-xs text-muted-foreground px-4">
-                This is the same list we use in every intake conversation. Check what applied to you — it takes 30
-                seconds.
+                This is the same checklist we use in client calls. Take your time — there are no wrong answers.
               </p>
             )}
           </div>
