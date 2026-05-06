@@ -84,6 +84,10 @@ export type AgentRunStatus =
   | "failed"
   | "approved"
   | "rejected"
+  /** Input quality check failed — waiting for staff review before re-queuing. */
+  | "paused"
+  /** Fraud signals detected — hard stop, no further processing allowed. */
+  | "blocked"
 
 export interface AgentRunRow {
   id: string

@@ -29,6 +29,10 @@ export type AgentRunStatus =
   | "failed"
   | "approved"
   | "rejected"
+  /** Input quality check failed — waiting for staff review before re-queuing. */
+  | "paused"
+  /** Fraud signals detected — hard stop, no further processing allowed. */
+  | "blocked"
 
 // ─── Supabase table row types ──────────────────────────────────────────────
 
@@ -125,6 +129,8 @@ export interface AgentRun {
   input_payload: Record<string, unknown>
   output_payload: Record<string, unknown> | null
   error_message: string | null
+  /** Populated when the input gate fires (paused or blocked). Null for normal runs. */
+  validation_result: ValidationResult | null
   created_at: string
   updated_at: string
 }
@@ -275,6 +281,28 @@ export interface LeadMagnetCapture {
   created_at: string
 }
 
+export interface ValidationResult {
+  decision: "clean" | "skewed" | "fraud"
+  reasons: string[]
+  signals: string[]
+  checked_at: string
+}
+
+export interface ClientFlag {
+  id: string
+  client_id: string
+  agent_run_id: string
+  flag_type: string
+  severity: "medium" | "high" | "critical"
+  signals: string[]
+  reasons: string[]
+  alerted_at: string
+  resolved_at: string | null
+  resolved_by: string | null
+  notes: string | null
+  created_at: string
+}
+
 // ─── Composite / view types ────────────────────────────────────────────────
 
 export interface ClientWithProfile {
@@ -375,6 +403,12 @@ export interface Database {
         Row: AgentAuditEvent
         Insert: Partial<AgentAuditEvent>
         Update: Partial<AgentAuditEvent>
+        Relationships: []
+      }
+      client_flags: {
+        Row: ClientFlag
+        Insert: Partial<ClientFlag>
+        Update: Partial<ClientFlag>
         Relationships: []
       }
       audit_log: {

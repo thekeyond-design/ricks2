@@ -8,6 +8,7 @@ import { TaxAgentOutputSchema } from "../../schemas/tax-output.js"
 import { buildTaxExport } from "../../export/build-tax-export.js"
 import { callLlm } from "../../agent/llm-client.js"
 import { logAgentEvent } from "../../agent/audit-logger.js"
+import { validateTaxInput } from "../../validation/tax-validator.js"
 
 /**
  * Tax Agent run handler.
@@ -43,20 +44,37 @@ export async function runTaxAgentRun(
   const docs = (docRows ?? []) as { file_name: string; mime_type: string; scan_status: string }[]
 
   // Load import batch transactions if provided
+  type TaxTxRow = { row_index: number; posted_on: string | null; description: string | null; amount: number | null }
   let transactionContext = ""
+  let loadedTxRows: TaxTxRow[] = []
   const importBatchId = input.import_batch_id ?? null
   if (importBatchId) {
-    const { data: txRows } = await supabase
+    const { data: txData } = await supabase
       .from("normalized_transactions")
       .select("row_index, posted_on, description, amount")
       .eq("import_batch_id", importBatchId)
       .order("row_index", { ascending: true })
-    if (txRows && txRows.length > 0) {
-      const lines = (txRows as { row_index: number; posted_on: string | null; description: string | null; amount: number | null }[])
-        .map((t) => `Row ${t.row_index}: ${t.posted_on ?? "?"} | ${t.description ?? "no desc"} | $${t.amount ?? 0}`)
-      transactionContext = `## Imported Transactions (${txRows.length} rows)\n${lines.join("\n")}`
+    if (txData && txData.length > 0) {
+      loadedTxRows = txData as TaxTxRow[]
+      const lines = loadedTxRows.map(
+        (t) => `Row ${t.row_index}: ${t.posted_on ?? "?"} | ${t.description ?? "no desc"} | $${t.amount ?? 0}`
+      )
+      transactionContext = `## Imported Transactions (${loadedTxRows.length} rows)\n${lines.join("\n")}`
     }
   }
+
+  // ── INPUT GATE ─────────────────────────────────────────────────────────────
+  // All data is loaded. Run the gate before any LLM call.
+  // Throws SkewedInputError or FraudDetectedError — both propagate to
+  // processAgentRun which sets status and fires alerts.
+  await logAgentEvent(supabase, runId, "tax_input_gate_started", {
+    txRowCount: loadedTxRows.length,
+    docCount: docs.length,
+    organizerAnswerCount: organizerAnswers.length,
+  })
+  validateTaxInput({ txRows: loadedTxRows, docs, organizerAnswers, input })
+  await logAgentEvent(supabase, runId, "tax_input_gate_passed", { txRowCount: loadedTxRows.length })
+  // ───────────────────────────────────────────────────────────────────────────
 
   const userMessage = buildTaxUserMessage({
     input,

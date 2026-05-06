@@ -7,6 +7,7 @@ import { BookkeepingClassificationOutputSchema } from "../../schemas/bookkeeping
 import { buildBookkeepingExport } from "../../export/build-bookkeeping-export.js"
 import { callLlm } from "../../agent/llm-client.js"
 import { logAgentEvent } from "../../agent/audit-logger.js"
+import { validateBookkeepingBatch } from "../../validation/bookkeeping-validator.js"
 
 /**
  * Bookkeeping Agent run handler.
@@ -38,8 +39,19 @@ export async function runBookkeepingAgentRun(
       .eq("import_batch_id", importBatchId)
       .order("row_index", { ascending: true })
     if (txRows && txRows.length > 0) {
-      const lines = (txRows as { row_index: number; posted_on: string | null; description: string | null; amount: number | null }[])
-        .map((t) => `Row ${t.row_index}: ${t.posted_on ?? "unknown date"} | ${t.description ?? "no desc"} | $${t.amount ?? 0}`)
+      const typedRows = txRows as { row_index: number; posted_on: string | null; description: string | null; amount: number | null }[]
+
+      // ── INPUT GATE ───────────────────────────────────────────────────────
+      // Throws SkewedInputError or FraudDetectedError if checks fail.
+      // Both propagate to processAgentRun which handles status + alerts.
+      await logAgentEvent(supabase, runId, "bookkeeping_input_gate_started", { rowCount: typedRows.length })
+      validateBookkeepingBatch(typedRows)
+      await logAgentEvent(supabase, runId, "bookkeeping_input_gate_passed", { rowCount: typedRows.length })
+      // ─────────────────────────────────────────────────────────────────────
+
+      const lines = typedRows.map(
+        (t) => `Row ${t.row_index}: ${t.posted_on ?? "unknown date"} | ${t.description ?? "no desc"} | $${t.amount ?? 0}`
+      )
       transactionContext = `## Transactions to Classify (${txRows.length} rows)\n${lines.join("\n")}`
     }
   }

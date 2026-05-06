@@ -19,6 +19,12 @@ const envSchema = z.object({
   ANTHROPIC_MODEL: z.string().default("claude-opus-4-7-thinking-xhigh"),
   /** Max tokens for structured output responses per agent call. */
   AI_MAX_TOKENS: z.coerce.number().int().positive().default(4096),
+  /**
+   * Email address that receives fraud detection alerts.
+   * Passed to n8n via the fraud-alert webhook so n8n can route the email.
+   * Defaults to a placeholder until the firm has a production email configured.
+   */
+  FRAUD_ALERT_EMAIL: z.string().email().default("alerts@placeholder.ricksaccounting.com"),
 })
 
 export type Env = z.infer<typeof envSchema>

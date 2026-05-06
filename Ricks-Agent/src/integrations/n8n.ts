@@ -11,7 +11,8 @@ export interface AgentRunCompletedEvent {
   runId: string
   clientId: string
   agentKind: AgentKind
-  status: "completed" | "failed"
+  /** completed/failed = normal outcome; paused = needs staff review; blocked = fraud hard stop */
+  status: "completed" | "failed" | "paused" | "blocked"
   exportArtifactIds?: string[]
   flaggedCount?: number
   reviewerFlags?: string[]
