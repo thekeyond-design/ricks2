@@ -104,6 +104,8 @@ export default async function AdminDashboardPage() {
     draft: "Draft",
     queued: "Queued",
     running: "Running",
+    paused: "Paused",
+    blocked: "Blocked",
     completed: "Done",
     failed: "Failed",
     approved: "Approved",

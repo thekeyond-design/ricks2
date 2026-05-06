@@ -8,7 +8,7 @@ import { recordUpload } from "@/app/(portal)/portal/upload/actions"
 const ACCEPT = "image/jpeg,image/png,image/heic,application/pdf"
 const MAX_SIZE = 25 * 1024 * 1024
 
-export function QuickScanUploader({ clientId, userId }: { clientId: string; userId: string }) {
+export function QuickScanUploader({ userId }: { userId: string }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<"idle" | "uploading" | "done" | "error">("idle")
   const [message, setMessage] = useState("")
@@ -38,7 +38,6 @@ export function QuickScanUploader({ clientId, userId }: { clientId: string; user
     }
 
     const result = await recordUpload({
-      clientId,
       fileName: file.name,
       filePath,
       fileSize: file.size,

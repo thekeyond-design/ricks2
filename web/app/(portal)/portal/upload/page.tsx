@@ -43,9 +43,9 @@ export default async function UploadPage() {
       </section>
 
       <div className="rounded-2xl border bg-white p-6 shadow-sm">
-        <QuickScanUploader clientId={clientId} userId={user.id} />
+        <QuickScanUploader userId={user.id} />
         <div className="my-5 border-t border-border" />
-        <UploadZone clientId={clientId} userId={user.id} />
+        <UploadZone userId={user.id} />
       </div>
 
       <section className="grid gap-4 lg:grid-cols-2">

@@ -37,6 +37,8 @@ const AGENT_STATUS_LABELS: Record<AgentRunStatus, string> = {
   draft: "Draft",
   queued: "Queued",
   running: "Running",
+  paused: "Paused",
+  blocked: "Blocked",
   completed: "Completed",
   failed: "Failed",
   approved: "Approved",

@@ -30,7 +30,7 @@ interface FileItem {
   progress: number
 }
 
-export function UploadZone({ clientId, userId }: { clientId: string; userId: string }) {
+export function UploadZone({ userId }: { userId: string }) {
   const [files, setFiles] = useState<FileItem[]>([])
   const [uploading, setUploading] = useState(false)
 
@@ -90,7 +90,6 @@ export function UploadZone({ clientId, userId }: { clientId: string; userId: str
       updateFile(i, { progress: 70 })
 
       const result = await recordUpload({
-        clientId,
         fileName: item.file.name,
         filePath,
         fileSize: item.file.size,

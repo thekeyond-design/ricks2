@@ -18,6 +18,7 @@ export default async function PortalMessagesPage({
     ? "Hi team — can you help me get a copy of my completed return? If there is a preparation or retrieval fee, please let me know before processing."
     : ""
   const sensitiveError = sp.error === "sensitive"
+  const rateError = sp.error === "rate"
   const sentOk = sp.sent === "1"
 
   const supabase = await createClient()
@@ -73,6 +74,11 @@ export default async function PortalMessagesPage({
         {sensitiveError ? (
           <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
             For your protection, please do not type SSNs in messages. Upload a scanned document instead.
+          </div>
+        ) : null}
+        {rateError ? (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            You are sending messages too quickly. Please wait a minute and try again.
           </div>
         ) : null}
         {sentOk ? (

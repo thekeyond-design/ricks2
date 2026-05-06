@@ -36,6 +36,17 @@ export async function saveOrganizer(formData: FormData) {
     redirect("/portal/organizer?error=sensitive")
   }
 
+  const windowStart = new Date(Date.now() - 60_000).toISOString()
+  const { count } = await supabase
+    .from("organizer_answers")
+    .select("id", { count: "exact", head: true })
+    .eq("client_id", clientId)
+    .eq("tax_year", taxYear)
+    .gte("updated_at", windowStart)
+  if ((count ?? 0) >= 20) {
+    redirect("/portal/organizer?error=rate")
+  }
+
   const payload = QUESTION_KEYS.map((key) => {
     if (key === "additional_notes") {
       return {

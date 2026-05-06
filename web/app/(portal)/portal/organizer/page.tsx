@@ -27,6 +27,7 @@ export default async function OrganizerPage({
 }) {
   const sp = await searchParams
   const sensitiveError = sp.error === "sensitive"
+  const rateError = sp.error === "rate"
   const saved = sp.saved === "1"
   const supabase = await createClient()
   const {
@@ -68,6 +69,11 @@ export default async function OrganizerPage({
       {sensitiveError ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
           Please do not type SSNs or full ID numbers in notes. Upload scanned documents through the secure upload page.
+        </p>
+      ) : null}
+      {rateError ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          You are saving updates too quickly. Please wait a minute and try again.
         </p>
       ) : null}
       {saved ? (
