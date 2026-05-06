@@ -11,6 +11,8 @@ const envSchema = z.object({
   WORKER_BATCH_SIZE: z.coerce.number().int().positive().max(50).default(3),
   HTTP_PORT: z.coerce.number().int().positive().default(8787),
   AGENT_WEBHOOK_SECRET: z.string().optional(),
+  /** Max age (ms) for x-agent-timestamp when verifying HMAC webhooks. Default 5 minutes. */
+  AGENT_WEBHOOK_TIMESTAMP_TOLERANCE_MS: z.coerce.number().int().positive().default(300_000),
   AGENT_MODE: z.enum(["worker", "http"]).default("worker"),
   /** Which model provider to use for LLM reasoning (openai | anthropic). Default: openai. */
   AI_PROVIDER: z.enum(["openai", "anthropic"]).default("openai"),

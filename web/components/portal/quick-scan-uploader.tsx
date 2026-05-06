@@ -8,6 +8,14 @@ import { recordUpload } from "@/app/(portal)/portal/upload/actions"
 const ACCEPT = "image/jpeg,image/png,image/heic,application/pdf"
 const MAX_SIZE = 25 * 1024 * 1024
 
+async function sha256Hex(file: File): Promise<string> {
+  const buf = await file.arrayBuffer()
+  const hash = await crypto.subtle.digest("SHA-256", buf)
+  return Array.from(new Uint8Array(hash))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+}
+
 export function QuickScanUploader({ userId }: { userId: string }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<"idle" | "uploading" | "done" | "error">("idle")
@@ -37,20 +45,26 @@ export function QuickScanUploader({ userId }: { userId: string }) {
       return
     }
 
+    const fileHash = await sha256Hex(file)
     const result = await recordUpload({
       fileName: file.name,
       filePath,
       fileSize: file.size,
       mimeType: file.type || "application/octet-stream",
+      fileHash,
     })
-    if (result?.error) {
+    if (result && "error" in result && result.error) {
       setStatus("error")
       setMessage(result.error)
       return
     }
 
     setStatus("done")
-    setMessage("Scan uploaded securely.")
+    const dup =
+      result && "duplicateWarning" in result && result.duplicateWarning
+        ? ` ${result.duplicateWarning}`
+        : ""
+    setMessage(`Scan uploaded securely.${dup}`)
     if (inputRef.current) inputRef.current.value = ""
   }
 

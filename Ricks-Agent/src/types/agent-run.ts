@@ -72,6 +72,14 @@ export interface DeductionItem {
   client_question?: string
   reviewer_note?: string
   recommended_action: "include" | "ask_client" | "reviewer_only" | "exclude"
+  /** Deduction Defense Layer — each 0–2; total 0–10 computed server-side */
+  evidence_score?: number
+  business_purpose_score?: number
+  tax_category_fit_score?: number
+  substantiation_score?: number
+  routine_risk_score?: number
+  defense_total?: number
+  requires_senior_review?: boolean
 }
 
 export type AgentRunOutputPayload = TaxAgentOutputPayload | BookkeepingAgentOutputPayload

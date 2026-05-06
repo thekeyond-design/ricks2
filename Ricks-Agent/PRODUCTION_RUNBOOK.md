@@ -25,8 +25,14 @@ Both agents are triggered by queuing an `agent_runs` row with `status = "queued"
 | `N8N_API_URL` | No | n8n base URL for post-run notifications |
 | `N8N_API_KEY` | No | n8n auth key |
 | `AGENT_MODE` | No (default: worker) | `worker` or `http` |
+| `AGENT_WEBHOOK_TIMESTAMP_TOLERANCE_MS` | No (default: 300000) | Max age of `x-agent-timestamp` for HMAC verification (ms) |
 | `WORKER_POLL_INTERVAL_MS` | No (default: 5000) | Poll interval in ms |
 | `WORKER_BATCH_SIZE` | No (default: 3) | Runs processed per poll cycle |
+
+### HTTP webhook security (`POST /v1/run`)
+When `AGENT_WEBHOOK_SECRET` is set, callers must authenticate using **either**:
+1. **HMAC (recommended):** Headers `x-agent-timestamp` (Unix ms) and `x-agent-signature` = `sha256=` + hex(`HMAC-SHA256(secret, \`${timestamp}.${rawBody}\`)`). Reject if timestamp skew exceeds `AGENT_WEBHOOK_TIMESTAMP_TOLERANCE_MS`.
+2. **Legacy:** Header `x-agent-secret` equal to `AGENT_WEBHOOK_SECRET` (shared static token).
 
 ### Modes
 - **Worker mode** (default): Polls `agent_runs` for `status = "queued"` and processes in batches. Start with `npm start`.
@@ -72,6 +78,11 @@ The Drake-ready Markdown packet contains a screen-by-screen checklist for manual
 ---
 
 ## Security
+- Apply Supabase migration `005_security_layer.sql` for consent logging, document `file_hash` / `sensitivity_level`, audit event hash chain, and `security_incidents` (admin).
+- LLM inputs are passed through DLP redaction (`src/security/redact.ts`) before model calls.
+- Tax deductions include a five-factor **Deduction Defense Score** (0–10); low scores require senior review.
+- **Malware scanning** for uploads is not automated in-app; use a commercial scanner or ClamAV in a future phase (pre-launch checklist).
+
 - All Supabase access uses `SUPABASE_SERVICE_ROLE_KEY` — worker is server-only, never exposed to client.
 - Export download endpoint (`/api/export-artifact/[id]`) requires staff/admin session and validates role before returning content.
 - Import batch raw CSV stored in DB (not in browser local storage).

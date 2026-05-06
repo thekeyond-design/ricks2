@@ -66,6 +66,13 @@ export interface TaxReturn {
   updated_at: string
 }
 
+export type DocumentSensitivityLevel =
+  | "PUBLIC"
+  | "INTERNAL"
+  | "CONFIDENTIAL"
+  | "TAX_RESTRICTED"
+  | "TAX_IDENTITY"
+
 export interface Document {
   id: string
   client_id: string
@@ -76,6 +83,9 @@ export interface Document {
   mime_type: string
   uploaded_by: string           // profile id
   scan_status: "pending" | "clean" | "flagged"
+  /** SHA-256 of file bytes (hex) */
+  file_hash?: string | null
+  sensitivity_level?: DocumentSensitivityLevel
   created_at: string
 }
 
@@ -192,6 +202,32 @@ export interface AgentAuditEvent {
   event_type: string
   details: Record<string, unknown>
   created_at: string
+  event_hash: string | null
+  previous_event_hash: string | null
+}
+
+export interface Consent {
+  id: string
+  client_id: string
+  user_id: string
+  consent_version: string
+  consent_text: string
+  ip_address: string | null
+  user_agent: string | null
+  accepted_at: string
+}
+
+export interface SecurityIncident {
+  id: string
+  severity: string
+  category: string
+  description: string
+  status: string
+  affected_client_ids: string[] | null
+  detected_at: string
+  resolved_at: string | null
+  owner_id: string | null
+  response_notes: string | null
 }
 
 export interface AuditLog {
@@ -403,6 +439,18 @@ export interface Database {
         Row: AgentAuditEvent
         Insert: Partial<AgentAuditEvent>
         Update: Partial<AgentAuditEvent>
+        Relationships: []
+      }
+      consents: {
+        Row: Consent
+        Insert: Partial<Consent>
+        Update: Partial<Consent>
+        Relationships: []
+      }
+      security_incidents: {
+        Row: SecurityIncident
+        Insert: Partial<SecurityIncident>
+        Update: Partial<SecurityIncident>
         Relationships: []
       }
       client_flags: {

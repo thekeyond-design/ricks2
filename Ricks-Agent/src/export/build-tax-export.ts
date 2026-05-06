@@ -71,7 +71,7 @@ export async function buildTaxExport(
 
   // Deduction Matrix CSV
   const deductionLines: string[] = [
-    "Deduction,TaxCategory,Amount,EvidenceStatus,RiskLevel,BusinessPurpose,RecommendedAction,ReviewerNote,ClientQuestion,DrakeMappingNote",
+    "Deduction,TaxCategory,Amount,EvidenceStatus,RiskLevel,BusinessPurpose,RecommendedAction,ReviewerNote,ClientQuestion,DrakeMappingNote,EvidenceScore,BusinessPurposeScore,CategoryFitScore,SubstantiationScore,RoutineRiskScore,DefenseTotal,RequiresSeniorReview",
   ]
   for (const d of agentOutput.deduction_matrix) {
     deductionLines.push([
@@ -85,6 +85,13 @@ export async function buildTaxExport(
       csvEscape(d.reviewer_note ?? ""),
       csvEscape(d.client_question ?? ""),
       csvEscape(d.drake_mapping_note ?? ""),
+      d.evidence_score ?? "",
+      d.business_purpose_score ?? "",
+      d.tax_category_fit_score ?? "",
+      d.substantiation_score ?? "",
+      d.routine_risk_score ?? "",
+      d.defense_total ?? "",
+      d.requires_senior_review === true ? "yes" : d.requires_senior_review === false ? "no" : "",
     ].join(","))
   }
   const deductionCsv = deductionLines.join("\n")

@@ -8,6 +8,7 @@ import { buildBookkeepingExport } from "../../export/build-bookkeeping-export.js
 import { callLlm } from "../../agent/llm-client.js"
 import { logAgentEvent } from "../../agent/audit-logger.js"
 import { validateBookkeepingBatch } from "../../validation/bookkeeping-validator.js"
+import { redactSensitiveText } from "../../security/redact.js"
 
 /**
  * Bookkeeping Agent run handler.
@@ -155,18 +156,18 @@ function buildBookkeepingUserMessage(
   transactionContext: string
 ): string {
   return [
-    `## Task Goal\n${input.taskGoal}`,
-    input.constraints ? `## Constraints\n${input.constraints}` : null,
-    input.notes ? `## Internal Notes\n${input.notes}` : null,
+    `## Task Goal\n${redactSensitiveText(input.taskGoal)}`,
+    input.constraints ? `## Constraints\n${redactSensitiveText(input.constraints)}` : null,
+    input.notes ? `## Internal Notes\n${redactSensitiveText(input.notes)}` : null,
     `## Client Context`,
     `- Documents on file: ${snapshot.documentCount}`,
     snapshot.linkedReturnStatus ? `- Linked return status: ${snapshot.linkedReturnStatus}` : null,
     snapshot.linkedTaxYear ? `- Linked tax year: ${snapshot.linkedTaxYear}` : null,
     input.latest_intake_snapshot?.staff_summary
-      ? `- Intake summary: ${input.latest_intake_snapshot.staff_summary}`
+      ? `- Intake summary: ${redactSensitiveText(input.latest_intake_snapshot.staff_summary)}`
       : null,
     "",
-    transactionContext,
+    redactSensitiveText(transactionContext),
     "",
     "## Instructions",
     "Classify all transactions. Return valid JSON matching the BookkeepingClassificationOutput schema.",

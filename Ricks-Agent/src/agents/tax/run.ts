@@ -9,6 +9,7 @@ import { buildTaxExport } from "../../export/build-tax-export.js"
 import { callLlm } from "../../agent/llm-client.js"
 import { logAgentEvent } from "../../agent/audit-logger.js"
 import { validateTaxInput } from "../../validation/tax-validator.js"
+import { redactSensitiveText } from "../../security/redact.js"
 
 /**
  * Tax Agent run handler.
@@ -137,6 +138,13 @@ export async function runTaxAgentRun(
       client_question: d.client_question ?? undefined,
       reviewer_note: d.reviewer_note ?? undefined,
       recommended_action: d.recommended_action,
+      evidence_score: d.evidence_score,
+      business_purpose_score: d.business_purpose_score,
+      tax_category_fit_score: d.tax_category_fit_score,
+      substantiation_score: d.substantiation_score,
+      routine_risk_score: d.routine_risk_score,
+      defense_total: d.defense_total,
+      requires_senior_review: d.requires_senior_review,
     })),
     missing_items: parsed.missing_items,
     export_artifact_ids: exportIds,
@@ -156,31 +164,37 @@ function buildTaxUserMessage(opts: {
 }): string {
   const { input, snapshot, docs, organizerAnswers, transactionContext, taxYear, entityType } = opts
   const docList = docs.length
-    ? docs.map((d) => `- ${d.file_name} (${d.mime_type}, scan: ${d.scan_status})`).join("\n")
+    ? docs
+        .map((d) => `- ${redactSensitiveText(d.file_name)} (${d.mime_type}, scan: ${d.scan_status})`)
+        .join("\n")
     : "_No documents on file._"
 
   const answersText = organizerAnswers.length
-    ? organizerAnswers.map((a) => `- ${a.question_key}: ${a.answer}`).join("\n")
+    ? organizerAnswers
+        .map((a) => `- ${redactSensitiveText(a.question_key)}: ${redactSensitiveText(a.answer)}`)
+        .join("\n")
     : "_No organizer answers on file._"
 
+  const txBlock = transactionContext ? redactSensitiveText(transactionContext) : transactionContext
+
   return [
-    `## Task Goal\n${input.taskGoal}`,
-    input.constraints ? `## Constraints\n${input.constraints}` : null,
-    input.notes ? `## Internal Notes\n${input.notes}` : null,
+    `## Task Goal\n${redactSensitiveText(input.taskGoal)}`,
+    input.constraints ? `## Constraints\n${redactSensitiveText(input.constraints)}` : null,
+    input.notes ? `## Internal Notes\n${redactSensitiveText(input.notes)}` : null,
     `## Client Context`,
     `- Tax year: ${taxYear ?? "unknown"}`,
     `- Entity / service type: ${entityType ?? "unknown"}`,
     `- Documents on file: ${snapshot.documentCount}`,
     snapshot.linkedReturnStatus ? `- Return status: ${snapshot.linkedReturnStatus}` : null,
     input.latest_intake_snapshot?.staff_summary
-      ? `- Intake summary: ${input.latest_intake_snapshot.staff_summary}`
+      ? `- Intake summary: ${redactSensitiveText(input.latest_intake_snapshot.staff_summary)}`
       : null,
     "",
     `## Documents on File\n${docList}`,
     "",
     `## Organizer Answers\n${answersText}`,
     "",
-    transactionContext || "## Transactions\n_No import batch provided._",
+    txBlock || "## Transactions\n_No import batch provided._",
     "",
     "## Instructions",
     "Analyze all available data and return valid JSON matching the TaxAgentOutput schema.",

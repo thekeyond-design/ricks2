@@ -21,12 +21,21 @@ const ACCEPTED_TYPES = {
 
 const MAX_SIZE = 25 * 1024 * 1024 // 25 MB
 
+async function sha256Hex(file: File): Promise<string> {
+  const buf = await file.arrayBuffer()
+  const hash = await crypto.subtle.digest("SHA-256", buf)
+  return Array.from(new Uint8Array(hash))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+}
+
 type FileStatus = "pending" | "uploading" | "done" | "error"
 
 interface FileItem {
   file:     File
   status:   FileStatus
   error?:   string
+  warn?:    string
   progress: number
 }
 
@@ -89,17 +98,25 @@ export function UploadZone({ userId }: { userId: string }) {
 
       updateFile(i, { progress: 70 })
 
+      const fileHash = await sha256Hex(item.file)
       const result = await recordUpload({
         fileName: item.file.name,
         filePath,
         fileSize: item.file.size,
         mimeType: item.file.type,
+        fileHash,
       })
 
-      if (result?.error) {
+      if (result && "error" in result && result.error) {
         updateFile(i, { status: "error", error: result.error, progress: 0 })
       } else {
-        updateFile(i, { status: "done", progress: 100 })
+        const dup =
+          result && "duplicateWarning" in result ? result.duplicateWarning : undefined
+        updateFile(i, {
+          status: "done",
+          progress: 100,
+          ...(dup ? { warn: dup } : {}),
+        })
       }
     }
 
@@ -157,6 +174,9 @@ export function UploadZone({ userId }: { userId: string }) {
                   )}
                   {item.error && (
                     <p className="text-xs text-destructive">{item.error}</p>
+                  )}
+                  {item.warn && (
+                    <p className="text-xs text-amber-700">{item.warn}</p>
                   )}
                 </div>
               </div>

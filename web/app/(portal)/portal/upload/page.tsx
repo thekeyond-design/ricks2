@@ -4,6 +4,8 @@ import { ensureClientRecord } from "@/lib/portal/ensure-client"
 import { PortalAccountMissing } from "@/components/portal/portal-account-missing"
 import { UploadZone } from "@/components/portal/upload-zone"
 import { QuickScanUploader } from "@/components/portal/quick-scan-uploader"
+import { UploadConsentGate } from "@/components/portal/upload-consent-gate"
+import { hasUploadConsentAccepted } from "./actions"
 import { FileText, ShieldCheck, Smartphone, Clock3 } from "lucide-react"
 
 export const metadata = { title: "Upload Documents | Rick Accounting" }
@@ -21,6 +23,9 @@ export default async function UploadPage() {
       </div>
     )
   }
+
+  const consentState = await hasUploadConsentAccepted()
+  const uploadConsentOk = consentState.ok && consentState.accepted
 
   return (
     <div className="space-y-6">
@@ -43,9 +48,11 @@ export default async function UploadPage() {
       </section>
 
       <div className="rounded-2xl border bg-white p-6 shadow-sm">
-        <QuickScanUploader userId={user.id} />
-        <div className="my-5 border-t border-border" />
-        <UploadZone userId={user.id} />
+        <UploadConsentGate initialAccepted={uploadConsentOk}>
+          <QuickScanUploader userId={user.id} />
+          <div className="my-5 border-t border-border" />
+          <UploadZone userId={user.id} />
+        </UploadConsentGate>
       </div>
 
       <section className="grid gap-4 lg:grid-cols-2">

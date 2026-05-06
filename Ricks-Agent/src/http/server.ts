@@ -3,8 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Env } from "../config/env.js"
 import { processAgentRun } from "../jobs/process-agent-run.js"
 import type { AgentRunInputPayload, AgentKind } from "../types/agent-run.js"
+import { verifyAgentWebhookHmac } from "./webhook-verify.js"
 
-/** Minimal webhook server stub: secure and extend for Supabase Edge / queue integration. */
+/** Minimal webhook server: secure POST /v1/run with HMAC or legacy shared secret. */
 export function startHttpServer(env: Env, supabase: SupabaseClient): http.Server {
   const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/health") {
@@ -19,20 +20,38 @@ export function startHttpServer(env: Env, supabase: SupabaseClient): http.Server
       return
     }
 
+    const chunks: Buffer[] = []
+    for await (const c of req) chunks.push(c as Buffer)
+    const bodyStr = Buffer.concat(chunks).toString("utf8")
+
     if (env.AGENT_WEBHOOK_SECRET) {
-      const token = req.headers["x-agent-secret"]
-      if (token !== env.AGENT_WEBHOOK_SECRET) {
+      const sigHeader = req.headers["x-agent-signature"]
+      const tsHeader = req.headers["x-agent-timestamp"]
+      const legacyToken = req.headers["x-agent-secret"]
+
+      if (sigHeader && tsHeader) {
+        const ok = verifyAgentWebhookHmac(
+          bodyStr,
+          String(tsHeader),
+          String(sigHeader),
+          env.AGENT_WEBHOOK_SECRET,
+          env.AGENT_WEBHOOK_TIMESTAMP_TOLERANCE_MS
+        )
+        if (!ok) {
+          res.writeHead(401, { "Content-Type": "application/json" })
+          res.end(JSON.stringify({ error: "invalid webhook signature" }))
+          return
+        }
+      } else if (legacyToken !== env.AGENT_WEBHOOK_SECRET) {
         res.writeHead(401)
         res.end()
         return
       }
     }
 
-    const chunks: Buffer[] = []
-    for await (const c of req) chunks.push(c as Buffer)
     let body: { runId?: string }
     try {
-      body = JSON.parse(Buffer.concat(chunks).toString("utf8"))
+      body = JSON.parse(bodyStr) as { runId?: string }
     } catch {
       res.writeHead(400)
       res.end()
