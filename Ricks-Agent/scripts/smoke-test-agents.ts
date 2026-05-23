@@ -214,6 +214,12 @@ async function ensureFixtures(
   const { error: txErr } = await supabase.from("normalized_transactions").insert(txRows as never)
   if (txErr) throw txErr
 
+  // Set a deterministic mode for the smoke run.
+  await supabase
+    .from("clients")
+    .update({ bookkeeping_mode: "quickbooks_partner" } as never)
+    .eq("id", clientId)
+
   return { taxYear, taxReturnId: taxReturnId as string, importBatchId }
 }
 
@@ -292,6 +298,7 @@ async function main() {
       kind: "bookkeeping",
       input: {
         agentKind: "bookkeeping",
+        bookkeeping_mode: "quickbooks_partner",
         taskGoal: "Classify transactions and produce bookkeeping handoff artifacts.",
         priority: "normal",
         constraints: "Flag low-confidence items for reviewer confirmation.",
@@ -308,6 +315,7 @@ async function main() {
       kind: "tax",
       input: {
         agentKind: "tax",
+        bookkeeping_mode: "full_agent",
         taskGoal: "Build draft tax prep packet and highlight missing items.",
         priority: "normal",
         constraints: "Draft-only. Human review required.",
@@ -324,6 +332,7 @@ async function main() {
       kind: "advisory",
       input: {
         agentKind: "advisory",
+        bookkeeping_mode: "full_agent",
         taskGoal: "Prepare advisory strategy draft with risk and savings opportunities.",
         priority: "normal",
         constraints: "No final advice. Human review required.",

@@ -130,6 +130,11 @@ async function main() {
     console.log(`Created client row: ${clientId}`)
   }
 
+  await supabase
+    .from("clients")
+    .update({ bookkeeping_mode: bookkeepingMode } as never)
+    .eq("id", clientId)
+
   const { data: run, error: runErr } = await supabase
     .from("agent_runs")
     .insert({
@@ -160,6 +165,7 @@ async function main() {
   console.log("")
   console.log("Queued agent run:", runId)
   console.log("Client id (for admin URL):", clientId)
+  console.log("Bookkeeping mode:", bookkeepingMode)
   console.log(`Sandbox login: ${DEMO_CLIENT_EMAIL} / (see SANDBOX_CLIENT_PASSWORD or default in script)`)
   console.log("Ensure the Ricks-Agent worker is running locally or on Railway (one poller only).")
 }

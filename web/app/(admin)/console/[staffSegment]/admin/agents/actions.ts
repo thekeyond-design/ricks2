@@ -43,15 +43,22 @@ export async function queueQuickAgentRun(formData: FormData) {
   } = await supabase.auth.getUser()
   if (!user) return
 
-  const { data: taxReturn } = await supabase
-    .from("tax_returns")
-    .select("id, tax_year, service_type")
-    .eq("client_id", clientId)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const [{ data: taxReturn }, { data: clientRow }] = await Promise.all([
+    supabase
+      .from("tax_returns")
+      .select("id, tax_year, service_type")
+      .eq("client_id", clientId)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from("clients").select("bookkeeping_mode").eq("id", clientId).maybeSingle(),
+  ])
 
   const tr = (taxReturn as { id?: string; tax_year?: number; service_type?: string } | null) ?? null
+  const bookkeepingMode =
+    (clientRow as { bookkeeping_mode?: string } | null)?.bookkeeping_mode === "quickbooks_partner"
+      ? "quickbooks_partner"
+      : "full_agent"
   const cfg = modeConfig(mode)
 
   const payload = {
@@ -60,6 +67,7 @@ export async function queueQuickAgentRun(formData: FormData) {
     priority: "normal",
     constraints: "Client-safe summary only after staff approval.",
     notes: "",
+    bookkeeping_mode: bookkeepingMode,
     taxYear: tr?.tax_year ?? null,
     serviceType: tr?.service_type ?? defaultServiceType(mode),
     import_batch_id: null,
