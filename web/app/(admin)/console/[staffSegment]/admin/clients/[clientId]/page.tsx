@@ -6,16 +6,19 @@ import { updateReturnStatus } from "@/app/(admin)/console/[staffSegment]/admin/d
 import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { sendStaffMessage } from "./message-actions"
 import { createTaxReturn } from "./return-actions"
-import { queueAgentRun, approveAgentRun, rejectAgentRun, rerunRejectedAgentRun } from "./agent-actions"
+import {
+  queueAgentRun,
+  approveAgentRun,
+  rejectAgentRun,
+  rerunRejectedAgentRun,
+  updateClientBookkeepingMode,
+} from "./agent-actions"
 import { getExportArtifacts } from "./import-actions"
 import { AgentImportDock } from "@/components/admin/agent-import-dock"
 import { Calendar, MessageSquare, Bot, Sparkles, ClipboardList } from "lucide-react"
 import type { ReturnStatus, Message, AgentRun, AgentRunStatus } from "@/types/database"
 import { ClientDigitalFolder, type ClientTimelineEvent } from "@/components/admin/client-digital-folder"
 import { ClientFolderDocumentsPanel } from "@/components/admin/client-folder-documents-panel"
-import { AgentStatusLegend } from "@/components/admin/agent-status-legend"
-import { AgentRunStatusHelp } from "@/components/admin/agent-run-status-help"
-import { ADMIN_AGENT_RUN_STATUS } from "@/lib/agent-run-status-copy"
 
 const STATUS_OPTIONS: { value: ReturnStatus; label: string }[] = [
   { value: "received",      label: "Received" },
@@ -36,9 +39,22 @@ const SERVICE_LABELS: Record<string, string> = {
   irs_notice:     "IRS Notice Response",
 }
 
-const AGENT_STATUS_LABELS: Record<AgentRunStatus, string> = Object.fromEntries(
-  (Object.keys(ADMIN_AGENT_RUN_STATUS) as AgentRunStatus[]).map((s) => [s, ADMIN_AGENT_RUN_STATUS[s].label])
-) as Record<AgentRunStatus, string>
+const AGENT_STATUS_LABELS: Record<AgentRunStatus, string> = {
+  draft: "Draft",
+  queued: "Queued",
+  running: "Running",
+  paused: "Paused",
+  blocked: "Blocked",
+  completed: "Completed",
+  failed: "Failed",
+  approved: "Approved",
+  rejected: "Rejected",
+}
+
+const BOOKKEEPING_MODE_LABELS: Record<"quickbooks_partner" | "full_agent", string> = {
+  quickbooks_partner: "QuickBooks Partner Mode",
+  full_agent: "Full Agent Mode",
+}
 
 function formatBytes(bytes: number) {
   if (bytes < 1024)        return `${bytes} B`
@@ -71,7 +87,7 @@ export default async function ClientFolderPage({
   const sp = await searchParams
   const supabase = createAdminClient()
 
-  const clientRes  = await supabase.from("clients").select("id, profile_id, entity_name, entity_type, primary_state").eq("id", clientId).single() as unknown as { data: { id: string; profile_id: string; entity_name: string | null; entity_type: string | null; primary_state: string | null } | null; error: unknown }
+  const clientRes  = await supabase.from("clients").select("id, profile_id, entity_name, entity_type, primary_state, bookkeeping_mode").eq("id", clientId).single() as unknown as { data: { id: string; profile_id: string; entity_name: string | null; entity_type: string | null; primary_state: string | null; bookkeeping_mode: "quickbooks_partner" | "full_agent" | null } | null; error: unknown }
   if (!clientRes.data) notFound()
   const client = clientRes.data
 
@@ -139,6 +155,7 @@ export default async function ClientFolderPage({
     created_at: string
   }[]
   const activeReturn = returns[0] ?? null
+  const bookkeepingMode = client.bookkeeping_mode === "quickbooks_partner" ? "quickbooks_partner" : "full_agent"
   const defaultTaxYear = activeReturn?.tax_year ?? new Date().getFullYear() - 1
   const defaultServiceType = activeReturn?.service_type ?? "individual_tax"
 
@@ -450,6 +467,30 @@ export default async function ClientFolderPage({
             </span>
           </div>
 
+          <form action={updateClientBookkeepingMode} className="rounded-lg border border-border/70 bg-muted/20 p-3 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="clientId" value={clientId} />
+            <label className="text-xs text-muted-foreground space-y-1">
+              <span className="font-semibold text-foreground">Bookkeeping Operating Mode</span>
+              <select
+                name="bookkeepingMode"
+                defaultValue={bookkeepingMode}
+                className="w-64 rounded-lg border border-border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gold"
+              >
+                <option value="full_agent">Full Agent Mode (no QuickBooks)</option>
+                <option value="quickbooks_partner">QuickBooks Partner Mode</option>
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="h-10 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:bg-muted/60 transition-colors"
+            >
+              Save Mode
+            </button>
+            <p className="text-[11px] text-muted-foreground">
+              Current mode: {BOOKKEEPING_MODE_LABELS[bookkeepingMode]}
+            </p>
+          </form>
+
           <form action={queueAgentRun} className="grid gap-3 md:grid-cols-2">
             <input type="hidden" name="clientId" value={clientId} />
             <label className="text-xs text-muted-foreground space-y-1 md:col-span-2">
@@ -572,8 +613,6 @@ export default async function ClientFolderPage({
           </form>
         </div>
 
-        <AgentStatusLegend />
-
         <div className="rounded-xl border bg-white shadow-sm divide-y">
           {agentRuns.length === 0 ? (
             <p className="px-4 py-8 text-sm text-muted-foreground">No agent runs yet.</p>
@@ -605,8 +644,6 @@ export default async function ClientFolderPage({
                       {AGENT_STATUS_LABELS[run.status]}
                     </span>
                   </div>
-
-                  <AgentRunStatusHelp status={run.status} />
 
                   <p className="text-xs text-muted-foreground">
                     Created {new Date(run.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
@@ -684,14 +721,14 @@ export default async function ClientFolderPage({
                           type="submit"
                           className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
                         >
-                          Approve &amp; publish to client
+                          Approve
                         </button>
                       </form>
                       <form action={rejectAgentRun} className="flex flex-1 flex-col gap-2 min-w-[200px] max-w-md">
                         <input type="hidden" name="runId" value={run.id} />
                         <input type="hidden" name="clientId" value={clientId} />
                         <label className="text-[11px] font-medium text-foreground">
-                          Reject — internal discard (optional note)
+                          Reject (optional note)
                           <textarea
                             name="reason"
                             rows={2}

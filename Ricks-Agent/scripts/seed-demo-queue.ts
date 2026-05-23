@@ -16,6 +16,7 @@ const DEMO_CLIENT_PASSWORD =
   process.env.SANDBOX_CLIENT_PASSWORD ?? "SandboxClientChangeMe123!"
 
 type AgentKind = "tax" | "bookkeeping" | "advisory"
+type BookkeepingMode = "quickbooks_partner" | "full_agent"
 
 function arg(name: string): string | undefined {
   const prefix = `--${name}=`
@@ -46,8 +47,13 @@ async function main() {
     arg("task")?.trim() ||
     "Demo run — summarize intake and list recommended next steps for the client."
   const kind = (arg("kind")?.toLowerCase() as AgentKind) || "tax"
+  const bookkeepingMode = (arg("bookkeeping-mode")?.toLowerCase() as BookkeepingMode) || "full_agent"
   if (kind !== "tax" && kind !== "bookkeeping" && kind !== "advisory") {
     console.error("--kind must be tax, bookkeeping, or advisory")
+    process.exit(1)
+  }
+  if (bookkeepingMode !== "quickbooks_partner" && bookkeepingMode !== "full_agent") {
+    console.error("--bookkeeping-mode must be quickbooks_partner or full_agent")
     process.exit(1)
   }
 
@@ -57,7 +63,7 @@ async function main() {
   }
   if (!staffEmail) {
     console.error(
-      "Usage: npx tsx scripts/seed-demo-queue.ts --staff-email=YOUR_STAFF_LOGIN_EMAIL [--kind=tax|bookkeeping|advisory] [--task=\"...\"]"
+      "Usage: npx tsx scripts/seed-demo-queue.ts --staff-email=YOUR_STAFF_LOGIN_EMAIL [--kind=tax|bookkeeping|advisory] [--bookkeeping-mode=quickbooks_partner|full_agent] [--task=\"...\"]"
     )
     process.exit(1)
   }
@@ -134,6 +140,7 @@ async function main() {
       agent_kind: kind,
       input_payload: {
         agentKind: kind,
+        bookkeeping_mode: bookkeepingMode,
         taskGoal,
         priority: "normal",
         constraints: "",
