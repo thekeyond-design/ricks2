@@ -30,9 +30,12 @@ export async function notifyAgentRunCompleted(
 ): Promise<void> {
   if (!env.N8N_API_URL) return
 
-  const webhookPath = event.agentKind === "bookkeeping"
-    ? "/webhook/bookkeeping-run-completed"
-    : "/webhook/tax-run-completed"
+  const webhookPath =
+    event.agentKind === "bookkeeping"
+      ? "/webhook/bookkeeping-run-completed"
+      : event.agentKind === "advisory"
+      ? "/webhook/tax-advisory-run-completed"
+      : "/webhook/tax-run-completed"
 
   await triggerN8nWebhook(env, webhookPath, event)
 }

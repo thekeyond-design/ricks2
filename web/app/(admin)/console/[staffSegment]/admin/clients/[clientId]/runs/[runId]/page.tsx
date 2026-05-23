@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { buildAgentRunSteps } from "@/lib/agent-run-steps"
 import { AgentRunStepper } from "@/components/admin/agent-run-stepper"
@@ -16,7 +16,7 @@ export default async function AgentRunDetailPage({
   params: Promise<{ clientId: string; runId: string }>
 }) {
   const { clientId, runId } = await params
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   const adminBase = getStaffAdminBasePath()
 
   const { data: runRow, error } = await supabase

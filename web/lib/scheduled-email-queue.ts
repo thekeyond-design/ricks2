@@ -199,6 +199,43 @@ export async function scanClientsWithoutUploads(admin: Admin, limit = 20) {
   }
 }
 
+/**
+ * Security retention sweep: remove client messages + documents older than maxAgeMonths.
+ * Documents are deleted from Storage bucket and then removed from DB.
+ */
+export async function enforcePortalRetention(admin: Admin, maxAgeMonths = 7, batch = 250) {
+  const cutoff = new Date()
+  cutoff.setMonth(cutoff.getMonth() - maxAgeMonths)
+  const cutoffIso = cutoff.toISOString()
+
+  const { data: oldDocs, error: oldDocsErr } = await admin
+    .from("documents")
+    .select("id, file_path")
+    .lt("created_at", cutoffIso)
+    .order("created_at", { ascending: true })
+    .limit(batch)
+  if (!oldDocsErr && oldDocs?.length) {
+    const docs = oldDocs as { id: string; file_path: string }[]
+    const paths = docs.map((d) => d.file_path).filter(Boolean)
+    if (paths.length) {
+      await admin.storage.from("client-documents").remove(paths)
+    }
+    const ids = docs.map((d) => d.id)
+    await admin.from("documents").delete().in("id", ids)
+  }
+
+  const { data: oldMessages, error: oldMessagesErr } = await admin
+    .from("messages")
+    .select("id")
+    .lt("created_at", cutoffIso)
+    .order("created_at", { ascending: true })
+    .limit(batch)
+  if (!oldMessagesErr && oldMessages?.length) {
+    const ids = (oldMessages as { id: string }[]).map((m) => m.id)
+    await admin.from("messages").delete().in("id", ids)
+  }
+}
+
 export async function fetchDueScheduledEmails(admin: Admin, batch = 25) {
   const now = new Date().toISOString()
   const { data, error } = await admin

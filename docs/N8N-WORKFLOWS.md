@@ -10,6 +10,7 @@ All workflows are deployed to: https://n8n-production-9fe0.up.railway.app
 |---|---|---|---|
 | Ricks - Bookkeeping Run Completed | `ls7sy06P1lWQjAMD` | `/webhook/bookkeeping-run-completed` | **Active** |
 | Ricks - Tax Run Completed | `iIvqWlnQSiH6Ngou` | `/webhook/tax-run-completed` | **Active** |
+| Ricks - Tax Advisory Run Completed | _(create)_ | `/webhook/tax-advisory-run-completed` | **Pending** |
 | Ricks - Fraud Alert | `RRYF5iVmT4aG6prW` | `/webhook/fraud-alert` | **Active** |
 
 ---
@@ -28,6 +29,13 @@ Triggered when the worker fires `POST /webhook/bookkeeping-run-completed` after 
 Same as above but for the Tax Agent. Also highlights:
 - Drake prep packet, deduction matrix, and audit binder export availability when run completes
 - Paused state includes explanation that staff must fix input before re-queuing
+
+### Tax Advisory Run Completed
+Same pattern as bookkeeping/tax workflows, but routed from `/webhook/tax-advisory-run-completed`.
+Suggested email content:
+- Advisory category, confidence score, top opportunities, and top risks
+- Missing records checklist requiring follow-up
+- Human-review reminder before any client-facing delivery
 
 ### Fraud Alert
 Triggered by `POST /webhook/fraud-alert` — HARD STOP path only.
@@ -50,7 +58,7 @@ That node currently has a placeholder: `Bearer REPLACE_WITH_RESEND_API_KEY`
 
 **To fix:**
 1. Go to your n8n instance
-2. Open each of the 3 workflows
+2. Open each workflow that sends email (bookkeeping, tax, advisory, fraud)
 3. Click the HTTP Request send node
 4. Under **Headers**, find the `Authorization` header
 5. Replace `REPLACE_WITH_RESEND_API_KEY` with your actual Resend API key (format: `re_xxxxxxxxxxxx`)
@@ -78,12 +86,12 @@ Update in the same Code node: `from: 'Ricks Agent <noreply@ricksaccounting.com>'
 
 ## Webhook Payload Reference
 
-### Bookkeeping / Tax runs
+### Bookkeeping / Tax / Advisory runs
 ```json
 {
   "runId": "uuid",
   "clientId": "uuid",
-  "agentKind": "bookkeeping | tax",
+  "agentKind": "bookkeeping | tax | advisory",
   "status": "completed | paused | failed | blocked",
   "exportArtifactIds": ["uuid", "uuid"],
   "reviewerFlags": ["Input quality issue: ..."],
@@ -96,7 +104,7 @@ Update in the same Code node: `from: 'Ricks Agent <noreply@ricksaccounting.com>'
 {
   "runId": "uuid",
   "clientId": "uuid",
-  "agentKind": "bookkeeping | tax",
+  "agentKind": "bookkeeping | tax | advisory",
   "result": {
     "decision": "fraud",
     "signals": ["all_amounts_identical", "future_dates_detected"],
@@ -114,6 +122,6 @@ Update in the same Code node: `from: 'Ricks Agent <noreply@ricksaccounting.com>'
 
 | Connection | Type | Where Used |
 |---|---|---|
-| Resend API Key | HTTP Header `Authorization: Bearer re_xxx` | All 3 send nodes |
-| Staff email address | Hardcoded in Code node | Bookkeeping + Tax workflows |
+| Resend API Key | HTTP Header `Authorization: Bearer re_xxx` | All send nodes |
+| Staff email address | Hardcoded in Code node | Bookkeeping + Tax + Advisory workflows |
 | Firm alert email | Passed in payload from worker (`FRAUD_ALERT_EMAIL` env var) | Fraud Alert workflow |

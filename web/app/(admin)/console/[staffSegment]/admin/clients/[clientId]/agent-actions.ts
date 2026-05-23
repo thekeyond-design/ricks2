@@ -32,7 +32,10 @@ export async function queueAgentRun(formData: FormData) {
   const priority = (formData.get("priority") as string | null)?.trim() ?? "normal"
   const constraints = (formData.get("constraints") as string | null)?.trim() ?? ""
   const notes = (formData.get("notes") as string | null)?.trim() ?? ""
-  const agentKind = ((formData.get("agentKind") as string | null)?.trim() ?? "tax") as "tax" | "bookkeeping"
+  const agentKind = ((formData.get("agentKind") as string | null)?.trim() ?? "tax") as
+    | "tax"
+    | "bookkeeping"
+    | "advisory"
   const importBatchId = (formData.get("importBatchId") as string | null)?.trim() || null
 
   if (!clientId || !taskGoal) return

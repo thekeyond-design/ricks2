@@ -3,6 +3,7 @@ import type { AgentRunInputPayload, AgentRunOutputPayload, AgentKind } from "../
 import type { Env } from "../config/env.js"
 import { runBookkeepingAgentRun } from "../agents/bookkeeping/run.js"
 import { runTaxAgentRun } from "../agents/tax/run.js"
+import { runTaxAdvisoryAgentRun } from "../agents/tax-advisory/run.js"
 
 /**
  * Main orchestrator — routes to the correct agent based on agentKind.
@@ -16,10 +17,14 @@ export async function runAgentOrchestration(
   taxReturnId: string | null,
   input: AgentRunInputPayload
 ): Promise<AgentRunOutputPayload> {
-  const kind: AgentKind = input.agentKind === "bookkeeping" ? "bookkeeping" : "tax"
+  const kind: AgentKind =
+    input.agentKind === "bookkeeping"
+      ? "bookkeeping"
+      : input.agentKind === "advisory"
+      ? "advisory"
+      : "tax"
 
-  if (kind === "bookkeeping") {
-    return runBookkeepingAgentRun(supabase, env, runId, clientId, taxReturnId, input)
-  }
+  if (kind === "bookkeeping") return runBookkeepingAgentRun(supabase, env, runId, clientId, taxReturnId, input)
+  if (kind === "advisory") return runTaxAdvisoryAgentRun(supabase, env, runId, clientId, taxReturnId, input)
   return runTaxAgentRun(supabase, env, runId, clientId, taxReturnId, input)
 }

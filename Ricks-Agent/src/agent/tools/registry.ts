@@ -6,7 +6,7 @@
 export interface ToolDefinition {
   name: string
   description: string
-  kind: "bookkeeping" | "tax" | "shared"
+  kind: "bookkeeping" | "tax" | "advisory" | "shared"
 }
 
 /** Shared tools available to both agents. */
@@ -66,9 +66,28 @@ export const taxTools: ToolDefinition[] = [
   },
 ]
 
-export function getToolsForKind(kind: "bookkeeping" | "tax"): ToolDefinition[] {
+/** Advisory-only tools (adv_ prefix). */
+export const advisoryTools: ToolDefinition[] = [
+  {
+    name: "adv_read_bookkeeping_summary",
+    description: "Reads latest bookkeeping run outputs for advisory context.",
+    kind: "advisory",
+  },
+  {
+    name: "adv_read_tax_prep_summary",
+    description: "Reads latest tax run outputs for advisory context.",
+    kind: "advisory",
+  },
+  {
+    name: "adv_build_export",
+    description: "Generates advisor report and client snapshot draft export artifacts.",
+    kind: "advisory",
+  },
+]
+
+export function getToolsForKind(kind: "bookkeeping" | "tax" | "advisory"): ToolDefinition[] {
   return [
     ...sharedTools,
-    ...(kind === "bookkeeping" ? bookkeepingTools : taxTools),
+    ...(kind === "bookkeeping" ? bookkeepingTools : kind === "advisory" ? advisoryTools : taxTools),
   ]
 }

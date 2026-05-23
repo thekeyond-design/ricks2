@@ -11,6 +11,13 @@ import {
 } from "@/lib/existing-customer-invite"
 import { redirect } from "next/navigation"
 
+async function ensureClientFolderForProfile(profileId: string) {
+  const admin = createAdminClient()
+  const { data: existing } = await admin.from("clients").select("id").eq("profile_id", profileId).maybeSingle()
+  if ((existing as { id?: string } | null)?.id) return
+  await admin.from("clients").insert({ profile_id: profileId } as never)
+}
+
 export async function signUp(formData: FormData) {
   const fullName = (formData.get("full_name") as string | null)?.trim() ?? ""
   const email = (formData.get("email") as string | null)?.trim() ?? ""
@@ -28,7 +35,7 @@ export async function signUp(formData: FormData) {
     const postConfirm = encodeURIComponent("/portal/dashboard?onboarding=1")
 
     const supabase = await createClient()
-    const { error } = await supabase.auth.signUp({
+    const { data: signUpData, error } = await supabase.auth.signUp({
       email: normalizeInviteEmail(email),
       password,
       options: {
@@ -53,6 +60,12 @@ export async function signUp(formData: FormData) {
       await markExistingCustomerInviteUsed(gate.row.id)
     } catch {
       /* invite marked best-effort */
+    }
+    try {
+      const newUserId = signUpData.user?.id
+      if (newUserId) await ensureClientFolderForProfile(newUserId)
+    } catch {
+      /* folder bootstrap best-effort */
     }
 
     redirect("/signup/confirm")
@@ -90,7 +103,7 @@ export async function signUp(formData: FormData) {
   const postConfirm = encodeURIComponent("/portal/dashboard?onboarding=1")
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signUp({
+  const { data: signUpData, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -108,6 +121,8 @@ export async function signUp(formData: FormData) {
 
   try {
     const admin = createAdminClient()
+    const newUserId = signUpData.user?.id
+    if (newUserId) await ensureClientFolderForProfile(newUserId)
     await admin
       .from("onboarding_quotes")
       .update({ portal_signup_at: new Date().toISOString() } as never)

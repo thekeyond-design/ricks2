@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { ClientTable, type ClientRow } from "@/components/admin/client-table"
 import type { ReturnStatus } from "@/types/database"
@@ -8,7 +8,7 @@ import { Users, MessageSquare, FileText } from "lucide-react"
 export const metadata = { title: "Clients | Staff Dashboard" }
 
 export default async function AdminClientsPage() {
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   const adminBasePath = getStaffAdminBasePath()
 
   const [clientsRes, returnsRes, docsRes, msgsRes] = await Promise.all([

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { BookkeepingClassificationOutput } from "../schemas/bookkeeping-output.js"
 
 /**
- * Builds a clean bookkeeping export CSV + summary text, persists as export_artifacts.
+ * Builds a clean bookkeeping handoff export CSV + summary text, persists as export_artifacts.
  * No external API calls — pure text generation from the AI output.
  */
 export async function buildBookkeepingExport(
@@ -17,7 +17,7 @@ export async function buildBookkeepingExport(
   const { clientId, agentRunId, agentOutput } = opts
   const artifactIds: string[] = []
 
-  // Build categorized ledger CSV
+  // Build categorized ledger CSV (co-pilot handoff for manual import/review)
   const csvLines: string[] = [
     "Row,Date,Description,Amount,Category,Confidence,Risk,Status,Rationale",
   ]
@@ -43,6 +43,10 @@ export async function buildBookkeepingExport(
     format: "csv",
     fileName: `bookkeeping_classified_ledger_${datestamp()}.csv`,
     content: csvContent,
+    metadata: {
+      target_system: "quickbooks_or_general_ledger",
+      integration_mode: "manual_handoff",
+    },
   })
   artifactIds.push(csvId)
 
@@ -90,6 +94,10 @@ export async function buildBookkeepingExport(
     format: "markdown",
     fileName: `bookkeeping_review_flags_${datestamp()}.md`,
     content: flagContent,
+    metadata: {
+      target_system: "quickbooks_or_general_ledger",
+      integration_mode: "manual_handoff",
+    },
   })
   artifactIds.push(flagId)
 
@@ -105,6 +113,7 @@ async function persistArtifact(
     format: string
     fileName: string
     content: string
+    metadata?: Record<string, unknown>
   }
 ): Promise<string> {
   const contentHash = createHash("sha256").update(opts.content).digest("hex")
@@ -118,6 +127,7 @@ async function persistArtifact(
       file_name: opts.fileName,
       content: opts.content,
       content_hash: contentHash,
+      metadata: opts.metadata ?? {},
     })
     .select("id")
     .single()

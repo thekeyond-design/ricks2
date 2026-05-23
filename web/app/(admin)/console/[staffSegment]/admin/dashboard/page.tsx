@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { getStaffAdminBasePath } from "@/lib/staff-console-path"
 import { ClientTable, type ClientRow } from "@/components/admin/client-table"
 import {
@@ -21,7 +21,7 @@ import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-sh
 export const metadata = { title: "Staff Dashboard | Rick Accounting" }
 
 export default async function AdminDashboardPage() {
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   const adminBasePath = getStaffAdminBasePath()
 
   const [clientsRes, returnsRes, docsRes, msgsRes, recentRunsRes, recentDocsRes] = await Promise.all([
@@ -115,7 +115,7 @@ export default async function AdminDashboardPage() {
   const shortcuts: { href: string; label: string; sub: string; icon: typeof Users }[] = [
     { href: `${adminBasePath}/clients`, label: "Clients", sub: "Directory & profiles", icon: Users },
     { href: `${adminBasePath}/queue`, label: "Queue", sub: "Work order", icon: ListOrdered },
-    { href: `${adminBasePath}/agents`, label: "Agents", sub: "Runs & automation", icon: Bot },
+    { href: `${adminBasePath}/agents`, label: "Agents", sub: "Runs & handoff review", icon: Bot },
     { href: `${adminBasePath}/documents`, label: "Documents", sub: "All uploads", icon: FileStack },
     { href: `${adminBasePath}/access-invites`, label: "Invites", sub: "Existing clients", icon: Mail },
     { href: `${adminBasePath}/settings`, label: "Settings", sub: "Workspace", icon: Settings },

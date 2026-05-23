@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { NotesEditor } from "@/components/admin/notes-editor"
 import { ClientFolderFlash } from "@/components/admin/client-folder-flash"
 import { updateReturnStatus } from "@/app/(admin)/console/[staffSegment]/admin/dashboard/actions"
@@ -74,7 +74,7 @@ export default async function ClientFolderPage({
 }) {
   const { clientId, staffSegment } = await params
   const sp = await searchParams
-  const supabase = await createClient()
+  const supabase = createAdminClient()
 
   const clientRes  = await supabase.from("clients").select("id, profile_id, entity_name, entity_type, primary_state").eq("id", clientId).single() as unknown as { data: { id: string; profile_id: string; entity_name: string | null; entity_type: string | null; primary_state: string | null } | null; error: unknown }
   if (!clientRes.data) notFound()
@@ -137,7 +137,7 @@ export default async function ClientFolderPage({
   }[]
   const recentArtifacts = (artifactsRes ?? []) as {
     id: string
-    agent_kind: "tax" | "bookkeeping"
+    agent_kind: "tax" | "bookkeeping" | "advisory"
     format: string
     file_name: string
     content_hash: string
@@ -431,7 +431,7 @@ export default async function ClientFolderPage({
       {/* agent dock */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-          <Bot className="w-4 h-4 text-muted-foreground" /> Agent Dock
+          <Bot className="w-4 h-4 text-muted-foreground" /> Co-Pilot Agent Dock
         </h2>
 
         {/* Import / Export rail */}
@@ -445,9 +445,9 @@ export default async function ClientFolderPage({
         <div className="rounded-xl border bg-white p-5 shadow-sm space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-foreground">Prepare and deploy automation run</p>
+              <p className="text-sm font-semibold text-foreground">Prepare and queue co-pilot run</p>
               <p className="text-xs text-muted-foreground mt-1">
-                Configure goals, then deploy. Agent output remains internal until approved.
+                Configure the goal and handoff context. Outputs are draft-only and designed for staff review before posting to Drake/QuickBooks workflows.
               </p>
             </div>
             <span className="inline-flex items-center gap-1 rounded-full bg-gold-pale px-2.5 py-1 text-[11px] font-semibold text-navy">
@@ -466,6 +466,7 @@ export default async function ClientFolderPage({
               >
                 <option value="tax">Tax Agent</option>
                 <option value="bookkeeping">Bookkeeping Agent</option>
+                <option value="advisory">Tax Advisory Agent</option>
               </select>
             </label>
             <label className="text-xs text-muted-foreground space-y-1 md:col-span-2">
@@ -570,7 +571,7 @@ export default async function ClientFolderPage({
                 type="submit"
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
               >
-                Deploy Agent
+                Queue Co-Pilot Run
               </button>
             </div>
           </form>

@@ -23,7 +23,12 @@ export async function processAgentRun(
   taxReturnId: string | null,
   input: AgentRunInputPayload
 ): Promise<void> {
-  const agentKind: AgentKind = input.agentKind === "bookkeeping" ? "bookkeeping" : "tax"
+  const agentKind: AgentKind =
+    input.agentKind === "bookkeeping"
+      ? "bookkeeping"
+      : input.agentKind === "advisory"
+      ? "advisory"
+      : "tax"
 
   await supabase.from("agent_runs").update({ status: "running" }).eq("id", runId)
 

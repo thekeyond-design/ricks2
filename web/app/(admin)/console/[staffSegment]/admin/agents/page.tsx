@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import type { AgentRunStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
 import { staffAdminPage } from "@/lib/staff-console-path"
@@ -7,6 +7,7 @@ import { Bot, CheckCircle2, Clock3, ArrowUpRight } from "lucide-react"
 import { EmptyWorkspaceState } from "@/components/admin/empty-workspace-state"
 import { cn } from "@/lib/utils"
 import { ActorAvatar, StatusDotLabel, Tabular } from "@/components/admin/table-ui"
+import { queueQuickAgentRun } from "./actions"
 
 export const metadata = { title: "Agents | Staff Dashboard" }
 
@@ -38,15 +39,19 @@ function agentStatusLook(status: AgentRunStatus) {
 }
 
 export default async function AdminAgentsPage() {
-  const supabase = await createClient()
+  const supabase = createAdminClient()
 
-  const { data } = await supabase
-    .from("agent_runs")
-    .select("id, client_id, status, input_payload, output_payload, error_message, created_at, updated_at")
-    .order("created_at", { ascending: false })
-    .limit(60)
+  const [runsData, clientsData, profilesData] = await Promise.all([
+    supabase
+      .from("agent_runs")
+      .select("id, client_id, status, input_payload, output_payload, error_message, created_at, updated_at")
+      .order("created_at", { ascending: false })
+      .limit(60),
+    supabase.from("clients").select("id, profile_id, entity_name").order("created_at", { ascending: false }).limit(200),
+    supabase.from("profiles").select("id, full_name"),
+  ])
 
-  const runs = (data ?? []) as {
+  const runs = (runsData.data ?? []) as {
     id: string
     client_id: string
     status: AgentRunStatus
@@ -56,6 +61,9 @@ export default async function AdminAgentsPage() {
     created_at: string
     updated_at: string
   }[]
+  const clients = (clientsData.data ?? []) as { id: string; profile_id: string; entity_name: string | null }[]
+  const profiles = (profilesData.data ?? []) as { id: string; full_name: string | null }[]
+  const nameByProfile = Object.fromEntries(profiles.map((p) => [p.id, p.full_name?.trim() || "Client"]))
 
   const queued = runs.filter((r) => r.status === "queued").length
   const running = runs.filter((r) => r.status === "running").length
@@ -67,9 +75,60 @@ export default async function AdminAgentsPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Agent Operations"
-        description="Track runs, review outputs on each client folder, and approve client-safe messages when ready."
-        badge="Automation Control"
+        description="Launch a run in one click, then track co-pilot runs and approvals."
+        badge="Co-Pilot Control"
       />
+
+      <section className="rounded-xl border border-[#F3F4F6] bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Quick Run</p>
+        <form className="mt-3 grid gap-3 md:grid-cols-[minmax(16rem,1fr)_auto_auto_auto]">
+          <label className="space-y-1 text-xs">
+            <span className="font-medium text-slate-700">Client</span>
+            <select
+              name="clientId"
+              required
+              defaultValue={clients[0]?.id ?? ""}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#A98A5A]/40"
+            >
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {(nameByProfile[c.profile_id] ?? "Client")} {c.entity_name ? `· ${c.entity_name}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            formAction={queueQuickAgentRun}
+            type="submit"
+            name="mode"
+            value="tax"
+            disabled={clients.length === 0}
+            className="h-10 self-end rounded-lg bg-[#1B3D72] px-4 text-sm font-semibold text-white hover:bg-[#122B54]"
+          >
+            Run Tax Agent
+          </button>
+          <button
+            formAction={queueQuickAgentRun}
+            type="submit"
+            name="mode"
+            value="bookkeeping"
+            disabled={clients.length === 0}
+            className="h-10 self-end rounded-lg bg-[#1B3D72] px-4 text-sm font-semibold text-white hover:bg-[#122B54]"
+          >
+            Run Bookkeeping Agent
+          </button>
+          <button
+            formAction={queueQuickAgentRun}
+            type="submit"
+            name="mode"
+            value="advisory"
+            disabled={clients.length === 0}
+            className="h-10 self-end rounded-lg bg-[#1B3D72] px-4 text-sm font-semibold text-white hover:bg-[#122B54]"
+          >
+            Run Advisory Agent
+          </button>
+        </form>
+      </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
         <article className="rounded-xl border border-[#F3F4F6] bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
@@ -109,7 +168,7 @@ export default async function AdminAgentsPage() {
             <EmptyWorkspaceState
               icon={Bot}
               title="No agent runs yet"
-              subtitle="Automated workflows will appear here once a client intake reaches a runnable stage."
+              subtitle="Co-pilot handoff runs will appear here once client intake reaches a runnable stage."
             />
           </div>
         ) : (

@@ -1,0 +1,80 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { createClient } from "@/lib/supabase/server"
+import { staffAdminPage } from "@/lib/staff-console-path"
+
+type QuickAgentMode = "tax" | "bookkeeping" | "advisory"
+
+function modeConfig(mode: QuickAgentMode) {
+  if (mode === "bookkeeping") {
+    return {
+      agentKind: "bookkeeping" as const,
+      taskGoal: "Review bookkeeping transactions and highlight follow-up items.",
+    }
+  }
+  if (mode === "advisory") {
+    return {
+      agentKind: "advisory" as const,
+      taskGoal: "Run advisory planning review and produce client-safe recommendations.",
+    }
+  }
+  return {
+    agentKind: "tax" as const,
+    taskGoal: "Run tax prep review and produce next-step checklist.",
+  }
+}
+
+function defaultServiceType(mode: QuickAgentMode) {
+  if (mode === "bookkeeping") return "bookkeeping"
+  if (mode === "advisory") return "advisory"
+  return "tax_prep"
+}
+
+export async function queueQuickAgentRun(formData: FormData) {
+  const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
+  const modeRaw = (formData.get("mode") as string | null)?.trim() ?? "tax"
+  const mode: QuickAgentMode = modeRaw === "bookkeeping" || modeRaw === "advisory" ? modeRaw : "tax"
+  if (!clientId) return
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return
+
+  const { data: taxReturn } = await supabase
+    .from("tax_returns")
+    .select("id, tax_year, service_type")
+    .eq("client_id", clientId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  const tr = (taxReturn as { id?: string; tax_year?: number; service_type?: string } | null) ?? null
+  const cfg = modeConfig(mode)
+
+  const payload = {
+    agentKind: cfg.agentKind,
+    taskGoal: cfg.taskGoal,
+    priority: "normal",
+    constraints: "Client-safe summary only after staff approval.",
+    notes: "",
+    taxYear: tr?.tax_year ?? null,
+    serviceType: tr?.service_type ?? defaultServiceType(mode),
+    import_batch_id: null,
+    quick_mode: mode,
+  }
+
+  await supabase.from("agent_runs").insert({
+    client_id: clientId,
+    tax_return_id: tr?.id ?? null,
+    requested_by: user.id,
+    status: "queued",
+    agent_kind: cfg.agentKind,
+    input_payload: payload,
+  } as never)
+
+  revalidatePath(staffAdminPage("/agents"))
+  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+}

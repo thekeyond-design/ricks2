@@ -1,4 +1,4 @@
-export type AgentKind = "tax" | "bookkeeping"
+export type AgentKind = "tax" | "bookkeeping" | "advisory"
 
 /** Mirrors `agent_runs.input_payload` from the web app queue form. */
 export interface AgentRunInputPayload {
@@ -21,7 +21,7 @@ export interface AgentRunInputPayload {
   import_batch_id?: string | null
 }
 
-/** Shared snapshot data written into every run output (bookkeeping + tax). */
+/** Shared snapshot data written into every run output (bookkeeping + tax + advisory). */
 export interface AgentRunIntakeSnapshot {
   documentCount: number
   linkedReturnStatus: string | null
@@ -62,6 +62,31 @@ export interface BookkeepingAgentOutputPayload {
   published_client_message?: string
 }
 
+/** Output shape for the Tax Advisory Agent. */
+export interface TaxAdvisoryAgentOutputPayload {
+  agentKind: "advisory"
+  summary: string
+  advisory_category?: "individual_tax_savings" | "small_business_owner" | "real_estate" | "irs_notice" | "insurance_estate"
+  intake_snapshot?: AgentRunIntakeSnapshot
+  potential_savings_areas?: string[]
+  risk_flags?: string[]
+  missing_items?: string[]
+  recommended_next_steps?: string[]
+  draft_client_message?: string
+  confidence_score?: number
+  assumptions?: string[]
+  advisor_notes?: string
+  insurance_review_needed?: boolean
+  estate_planning_review_needed?: boolean
+  retirement_strategy_needed?: boolean
+  entity_review_needed?: boolean
+  human_review_required?: boolean
+  export_artifact_ids?: string[]
+  approved_at?: string
+  approved_by?: string
+  published_client_message?: string
+}
+
 export interface DeductionItem {
   name: string
   category: string
@@ -82,7 +107,10 @@ export interface DeductionItem {
   requires_senior_review?: boolean
 }
 
-export type AgentRunOutputPayload = TaxAgentOutputPayload | BookkeepingAgentOutputPayload
+export type AgentRunOutputPayload =
+  | TaxAgentOutputPayload
+  | BookkeepingAgentOutputPayload
+  | TaxAdvisoryAgentOutputPayload
 
 export type AgentRunStatus =
   | "draft"

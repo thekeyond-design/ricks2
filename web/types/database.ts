@@ -1,5 +1,5 @@
 export type UserRole = "client" | "staff" | "admin"
-export type AgentKind = "tax" | "bookkeeping"
+export type AgentKind = "tax" | "bookkeeping" | "advisory"
 
 export type ReturnStatus =
   | "received"

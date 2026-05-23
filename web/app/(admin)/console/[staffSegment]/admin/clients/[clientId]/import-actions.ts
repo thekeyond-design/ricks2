@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { createHash } from "node:crypto"
 import { staffAdminPage } from "@/lib/staff-console-path"
@@ -106,9 +107,9 @@ export async function createImportBatch(formData: FormData) {
  * Fetch export artifacts for a client (for download links in the admin UI).
  */
 export async function getExportArtifacts(clientId: string, agentRunId?: string): Promise<Record<string, unknown>[]> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return []
+  // Staff-only helper (called from admin client folder). Service role avoids empty reads when
+  // the browser session / JWT is out of sync with profiles.role.
+  const supabase = createAdminClient()
 
   // Cast through unknown to bypass generated types until migration is applied
   const sb = supabase as unknown as {

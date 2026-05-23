@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import {
+  enforcePortalRetention,
   fetchDueScheduledEmails,
   processScheduledEmail,
   scanClientsWithoutUploads,
@@ -29,6 +30,7 @@ export async function GET(req: Request) {
     const admin = createAdminClient()
     await scanStaleCheckoutQuotes(admin)
     await scanClientsWithoutUploads(admin)
+    await enforcePortalRetention(admin, 7)
 
     const due = await fetchDueScheduledEmails(admin, 30)
     let sent = 0

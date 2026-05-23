@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { staffAdminPage } from "@/lib/staff-console-path"
 import type { ReturnStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
@@ -18,7 +18,7 @@ const LABELS: Record<ReturnStatus, string> = {
 }
 
 export default async function AdminQueuePage() {
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   const { data } = await supabase
     .from("tax_returns")
     .select("id, client_id, tax_year, service_type, status, updated_at")

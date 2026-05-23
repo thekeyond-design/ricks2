@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { TaxAgentOutput } from "../schemas/tax-output.js"
 
 /**
- * Builds the Drake-ready prep packet and audit binder index, persists as export_artifacts.
+ * Builds a Drake handoff prep packet and audit binder index, persists as export_artifacts.
  * No external API calls — pure Markdown/CSV generation from AI-structured output.
  */
 export async function buildTaxExport(
@@ -19,15 +19,15 @@ export async function buildTaxExport(
   const { clientId, agentRunId, taxYear, entityType, agentOutput } = opts
   const artifactIds: string[] = []
 
-  // Drake Prep Packet (Markdown)
+  // Drake Handoff Prep Packet (Markdown)
   const drakeLines: string[] = [
-    `# Drake-Ready Preparation Packet`,
+    `# Drake Handoff Preparation Packet`,
     `**Client Run:** ${agentRunId}`,
     `**Tax Year:** ${taxYear ?? "Unknown"}`,
     `**Entity Type:** ${entityType ?? "Unknown"}`,
     `**Generated:** ${new Date().toISOString()}`,
     "",
-    "> All items must be reviewed and approved by a licensed CPA/EA before entry into Drake.",
+    "> Co-pilot output only. All items must be reviewed and approved by a licensed CPA/EA before entry into Drake.",
     "",
     "## Summary",
     agentOutput.summary,
@@ -65,7 +65,12 @@ export async function buildTaxExport(
     format: "markdown",
     fileName: `drake_prep_packet_${taxYear ?? "unknown"}_${datestamp()}.md`,
     content: drakeContent,
-    metadata: { tax_year: taxYear, entity_type: entityType },
+    metadata: {
+      tax_year: taxYear,
+      entity_type: entityType,
+      target_system: "drake",
+      integration_mode: "manual_handoff",
+    },
   })
   artifactIds.push(drakeId)
 
@@ -100,7 +105,11 @@ export async function buildTaxExport(
     format: "csv",
     fileName: `deduction_matrix_${taxYear ?? "unknown"}_${datestamp()}.csv`,
     content: deductionCsv,
-    metadata: { tax_year: taxYear },
+    metadata: {
+      tax_year: taxYear,
+      target_system: "drake",
+      integration_mode: "manual_handoff",
+    },
   })
   artifactIds.push(deductionId)
 
@@ -132,7 +141,11 @@ export async function buildTaxExport(
     format: "markdown",
     fileName: `audit_binder_index_${taxYear ?? "unknown"}_${datestamp()}.md`,
     content: binderContent,
-    metadata: { tax_year: taxYear },
+    metadata: {
+      tax_year: taxYear,
+      target_system: "drake",
+      integration_mode: "manual_handoff",
+    },
   })
   artifactIds.push(binderId)
 

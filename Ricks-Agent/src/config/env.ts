@@ -1,4 +1,8 @@
+import { config as loadDotenv } from "dotenv"
 import { z } from "zod"
+
+// Node does not read `.env` automatically; Railway injects env in production.
+loadDotenv()
 
 const envSchema = z.object({
   SUPABASE_URL: z.string().url(),
