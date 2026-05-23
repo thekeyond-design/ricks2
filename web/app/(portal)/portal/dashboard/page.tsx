@@ -19,6 +19,7 @@ import { TAX_RETURN_CLIENT_COLUMNS } from "@/lib/portal/tax-return-select"
 import { getTaxSeasonPublicContext } from "@/lib/tax-season"
 import { IntakeClaimBanner } from "@/components/portal/intake-claim-banner"
 import { PortalOnboardingWelcome } from "@/components/portal/portal-onboarding-welcome"
+import { PortalOnboardingWizard } from "@/components/portal/portal-onboarding-wizard"
 import { PortalLatestUpdateCard } from "@/components/portal/portal-latest-update-card"
 import { ClientReadyReportCard } from "@/components/portal/client-ready-report-card"
 import {
@@ -57,11 +58,19 @@ export default async function PortalDashboardPage({
   // fetch client record
   const clientRes = await supabase
     .from("clients")
-    .select("id")
+    .select("id, bookkeeping_mode, onboarding_completed_at, needs_bookkeeping, uses_quickbooks")
     .eq("profile_id", user.id)
     .maybeSingle()
 
-  const clientId = (clientRes.data as { id: string } | null)?.id ?? null
+  const clientRow = (clientRes.data as {
+    id: string
+    bookkeeping_mode: "quickbooks_partner" | "full_agent" | null
+    onboarding_completed_at: string | null
+    needs_bookkeeping: boolean | null
+    uses_quickbooks: boolean | null
+  } | null)
+  const clientId = clientRow?.id ?? null
+  const onboardingCompleted = !!clientRow?.onboarding_completed_at
 
   let taxReturns: TaxReturn[]       = []
   let documents:  Document[]        = []
@@ -120,6 +129,14 @@ export default async function PortalDashboardPage({
 
   const needsUpload = status === "missing_items"
   const returnStatusHint = CLIENT_RETURN_STATUS[status]?.hint ?? ""
+  const bookkeepingSummary =
+    clientRow?.needs_bookkeeping === true
+      ? clientRow.uses_quickbooks
+        ? "Bookkeeping mode: QuickBooks Partner"
+        : "Bookkeeping mode: Full Agent"
+      : clientRow?.needs_bookkeeping === false
+        ? "Bookkeeping: Not requested"
+        : null
 
   const quickActions = [
     {
@@ -162,7 +179,14 @@ export default async function PortalDashboardPage({
 
   return (
     <div className="space-y-6">
-      {showOnboardingWelcome ? <PortalOnboardingWelcome /> : null}
+      {showOnboardingWelcome && onboardingCompleted ? <PortalOnboardingWelcome /> : null}
+
+      {clientId && !onboardingCompleted ? (
+        <PortalOnboardingWizard
+          defaultNeedsBookkeeping={clientRow?.needs_bookkeeping ?? null}
+          defaultUsesQuickbooks={clientRow?.uses_quickbooks ?? null}
+        />
+      ) : null}
 
       {!clientId ? (
         <section
@@ -235,6 +259,13 @@ export default async function PortalDashboardPage({
       </section>
 
       <IntakeClaimBanner />
+
+      {bookkeepingSummary ? (
+        <section className="rounded-xl border bg-white px-4 py-3 shadow-sm">
+          <p className="text-xs text-muted-foreground">Workspace profile</p>
+          <p className="mt-1 text-sm font-medium text-foreground">{bookkeepingSummary}</p>
+        </section>
+      ) : null}
 
       {clientId ? (
         <>

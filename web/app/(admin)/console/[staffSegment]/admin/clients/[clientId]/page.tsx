@@ -87,7 +87,7 @@ export default async function ClientFolderPage({
   const sp = await searchParams
   const supabase = createAdminClient()
 
-  const clientRes  = await supabase.from("clients").select("id, profile_id, entity_name, entity_type, primary_state, bookkeeping_mode").eq("id", clientId).single() as unknown as { data: { id: string; profile_id: string; entity_name: string | null; entity_type: string | null; primary_state: string | null; bookkeeping_mode: "quickbooks_partner" | "full_agent" | null } | null; error: unknown }
+  const clientRes  = await supabase.from("clients").select("id, profile_id, entity_name, entity_type, primary_state, bookkeeping_mode, needs_bookkeeping, uses_quickbooks, onboarding_completed_at").eq("id", clientId).single() as unknown as { data: { id: string; profile_id: string; entity_name: string | null; entity_type: string | null; primary_state: string | null; bookkeeping_mode: "quickbooks_partner" | "full_agent" | null; needs_bookkeeping: boolean | null; uses_quickbooks: boolean | null; onboarding_completed_at: string | null } | null; error: unknown }
   if (!clientRes.data) notFound()
   const client = clientRes.data
 
@@ -156,6 +156,16 @@ export default async function ClientFolderPage({
   }[]
   const activeReturn = returns[0] ?? null
   const bookkeepingMode = client.bookkeeping_mode === "quickbooks_partner" ? "quickbooks_partner" : "full_agent"
+  const onboardingNeedsBookkeeping =
+    client.needs_bookkeeping === null ? "Not answered yet" : client.needs_bookkeeping ? "Yes" : "No"
+  const onboardingQuickBooks =
+    client.needs_bookkeeping === false
+      ? "Not applicable"
+      : client.uses_quickbooks === null
+        ? "Not answered yet"
+        : client.uses_quickbooks
+          ? "Yes"
+          : "No"
   const defaultTaxYear = activeReturn?.tax_year ?? new Date().getFullYear() - 1
   const defaultServiceType = activeReturn?.service_type ?? "individual_tax"
 
@@ -490,6 +500,15 @@ export default async function ClientFolderPage({
               Current mode: {BOOKKEEPING_MODE_LABELS[bookkeepingMode]}
             </p>
           </form>
+          <div className="rounded-lg border border-border/70 bg-white px-3 py-2">
+            <p className="text-[11px] font-semibold text-foreground">Client onboarding profile</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Needs bookkeeping: {onboardingNeedsBookkeeping} · Uses QBO: {onboardingQuickBooks}
+              {client.onboarding_completed_at
+                ? ` · Completed ${new Date(client.onboarding_completed_at).toLocaleDateString("en-US")}`
+                : " · Onboarding not completed"}
+            </p>
+          </div>
 
           <form action={queueAgentRun} className="grid gap-3 md:grid-cols-2">
             <input type="hidden" name="clientId" value={clientId} />

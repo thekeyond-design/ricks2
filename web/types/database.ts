@@ -53,6 +53,9 @@ export interface Client {
   entity_type: string | null   // individual | llc | s_corp | c_corp | partnership
   primary_state: string | null
   bookkeeping_mode?: BookkeepingMode
+  needs_bookkeeping?: boolean | null
+  uses_quickbooks?: boolean | null
+  onboarding_completed_at?: string | null
   created_at: string
 }
 
