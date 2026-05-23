@@ -1,5 +1,6 @@
 export type UserRole = "client" | "staff" | "admin"
 export type AgentKind = "tax" | "bookkeeping" | "advisory"
+export type BookkeepingMode = "quickbooks_partner" | "full_agent"
 
 export type ReturnStatus =
   | "received"
@@ -51,6 +52,7 @@ export interface Client {
   entity_name: string | null   // for business clients
   entity_type: string | null   // individual | llc | s_corp | c_corp | partnership
   primary_state: string | null
+  bookkeeping_mode?: BookkeepingMode
   created_at: string
 }
 

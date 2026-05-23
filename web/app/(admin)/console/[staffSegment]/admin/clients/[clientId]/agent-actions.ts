@@ -23,6 +23,20 @@ async function fetchLatestIntakeSnapshot(supabase: SupabaseServer, clientId: str
   } | null
 }
 
+async function fetchClientBookkeepingMode(
+  supabase: SupabaseServer,
+  clientId: string
+): Promise<"quickbooks_partner" | "full_agent"> {
+  const { data } = await supabase
+    .from("clients")
+    .select("bookkeeping_mode")
+    .eq("id", clientId)
+    .maybeSingle()
+
+  const mode = (data as { bookkeeping_mode?: string } | null)?.bookkeeping_mode
+  return mode === "quickbooks_partner" ? "quickbooks_partner" : "full_agent"
+}
+
 export async function queueAgentRun(formData: FormData) {
   const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
   const taxReturnId = (formData.get("taxReturnId") as string | null)?.trim() || null
@@ -47,7 +61,10 @@ export async function queueAgentRun(formData: FormData) {
   } = await supabase.auth.getUser()
   if (!user) return
 
-  const latestIntake = await fetchLatestIntakeSnapshot(supabase, clientId)
+  const [latestIntake, bookkeepingMode] = await Promise.all([
+    fetchLatestIntakeSnapshot(supabase, clientId),
+    fetchClientBookkeepingMode(supabase, clientId),
+  ])
 
   const { data: run, error } = await supabase
     .from("agent_runs")
@@ -63,6 +80,7 @@ export async function queueAgentRun(formData: FormData) {
         priority,
         constraints,
         notes,
+        bookkeeping_mode: bookkeepingMode,
         taxYear: Number.isNaN(taxYear) ? null : taxYear,
         serviceType,
         import_batch_id: importBatchId,
@@ -84,6 +102,26 @@ export async function queueAgentRun(formData: FormData) {
   // The Ricks-Agent worker will pick this up from the "queued" status and execute it.
   revalidatePath(staffAdminPage(`/clients/${clientId}`))
   revalidatePath(staffAdminPage("/agents"))
+}
+
+export async function updateClientBookkeepingMode(formData: FormData) {
+  const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
+  const modeRaw = (formData.get("bookkeepingMode") as string | null)?.trim() ?? "full_agent"
+  const mode = modeRaw === "quickbooks_partner" ? "quickbooks_partner" : "full_agent"
+  if (!clientId) return
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return
+
+  await supabase
+    .from("clients")
+    .update({ bookkeeping_mode: mode } as never)
+    .eq("id", clientId)
+
+  revalidatePath(staffAdminPage(`/clients/${clientId}`))
 }
 
 export async function approveAgentRun(formData: FormData) {

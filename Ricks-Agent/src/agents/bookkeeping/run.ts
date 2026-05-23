@@ -1,5 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import type { AgentRunInputPayload, BookkeepingAgentOutputPayload } from "../../types/agent-run.js"
+import type {
+  AgentRunInputPayload,
+  BookkeepingAgentOutputPayload,
+  BookkeepingMode,
+} from "../../types/agent-run.js"
 import type { Env } from "../../config/env.js"
 import { getIntakeSnapshot } from "../../tools/intake-snapshot.js"
 import { BOOKKEEPING_AGENT_SYSTEM_PROMPT } from "../../agent/system-prompt-bookkeeping.js"
@@ -27,6 +31,8 @@ export async function runBookkeepingAgentRun(
   input: AgentRunInputPayload
 ): Promise<BookkeepingAgentOutputPayload> {
   await logAgentEvent(supabase, runId, "bookkeeping_run_started", { clientId })
+  const mode: BookkeepingMode =
+    input.bookkeeping_mode === "quickbooks_partner" ? "quickbooks_partner" : "full_agent"
 
   const snapshot = await getIntakeSnapshot(supabase, clientId, taxReturnId)
 
@@ -61,7 +67,7 @@ export async function runBookkeepingAgentRun(
     transactionContext = `## Transactions\n_No import batch provided. Generating a review summary from available document context._`
   }
 
-  const userMessage = buildBookkeepingUserMessage(input, snapshot, transactionContext)
+  const userMessage = buildBookkeepingUserMessage(input, snapshot, transactionContext, mode)
 
   await logAgentEvent(supabase, runId, "bookkeeping_llm_call_started", { importBatchId })
 
@@ -132,6 +138,7 @@ export async function runBookkeepingAgentRun(
 
   const output: BookkeepingAgentOutputPayload = {
     agentKind: "bookkeeping",
+    operating_mode: mode,
     summary: parsed.summary,
     intake_snapshot: {
       documentCount: snapshot.documentCount,
@@ -153,8 +160,13 @@ export async function runBookkeepingAgentRun(
 function buildBookkeepingUserMessage(
   input: AgentRunInputPayload,
   snapshot: { documentCount: number; linkedReturnStatus: string | null; linkedTaxYear: number | null },
-  transactionContext: string
+  transactionContext: string,
+  mode: BookkeepingMode
 ): string {
+  const modeGuidance =
+    mode === "quickbooks_partner"
+      ? "Client has QuickBooks. Optimize for compatibility with existing chart of accounts, minimal rework, and clear reviewer handoff for posting/sync."
+      : "Client does not have QuickBooks. Optimize for full-agent setup, durable categorization defaults, and migration-ready outputs."
   return [
     `## Task Goal\n${redactSensitiveText(input.taskGoal)}`,
     input.constraints ? `## Constraints\n${redactSensitiveText(input.constraints)}` : null,
@@ -166,10 +178,13 @@ function buildBookkeepingUserMessage(
     input.latest_intake_snapshot?.staff_summary
       ? `- Intake summary: ${redactSensitiveText(input.latest_intake_snapshot.staff_summary)}`
       : null,
+    `- Operating mode: ${mode}`,
     "",
     redactSensitiveText(transactionContext),
     "",
     "## Instructions",
+    modeGuidance,
+    "Set operating_mode in the output JSON to the same value.",
     "Classify all transactions. Return valid JSON matching the BookkeepingClassificationOutput schema.",
     "Do not include any text before or after the JSON object.",
   ]
@@ -276,6 +291,10 @@ function normalizeBookkeepingOutput(raw: unknown): Record<string, unknown> {
 
   return {
     agentKind: "bookkeeping",
+    operating_mode:
+      src.operating_mode === "quickbooks_partner" || src.operating_mode === "full_agent"
+        ? src.operating_mode
+        : "full_agent",
     classified_transactions: classified,
     flagged_items: flagged,
     duplicate_candidates: duplicates,

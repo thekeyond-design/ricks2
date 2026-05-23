@@ -1,8 +1,10 @@
 export type AgentKind = "tax" | "bookkeeping" | "advisory"
+export type BookkeepingMode = "quickbooks_partner" | "full_agent"
 
 /** Mirrors `agent_runs.input_payload` from the web app queue form. */
 export interface AgentRunInputPayload {
   agentKind?: AgentKind
+  bookkeeping_mode?: BookkeepingMode
   taskGoal: string
   priority?: string
   constraints?: string
@@ -49,6 +51,7 @@ export interface TaxAgentOutputPayload {
 /** Output shape for the Bookkeeping Agent. */
 export interface BookkeepingAgentOutputPayload {
   agentKind: "bookkeeping"
+  operating_mode?: BookkeepingMode
   summary: string
   intake_snapshot?: AgentRunIntakeSnapshot
   recommended_next_steps?: string[]

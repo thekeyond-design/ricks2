@@ -18,6 +18,7 @@ export type ClassifiedTransaction = z.infer<typeof ClassifiedTransactionSchema>
 
 export const BookkeepingClassificationOutputSchema = z.object({
   agentKind: z.literal("bookkeeping"),
+  operating_mode: z.enum(["quickbooks_partner", "full_agent"]).optional(),
   classified_transactions: z.array(ClassifiedTransactionSchema),
   flagged_items: z.array(z.object({
     row_index: z.number().int(),
