@@ -52,7 +52,7 @@ export default async function AdminDashboardPage() {
   const msgCounts   = messages.reduce<Record<string, number>>((acc, m) => { acc[m.client_id] = (acc[m.client_id] ?? 0) + 1; return acc }, {})
   const returnMap   = Object.fromEntries(returns.map((r) => [r.client_id, r]))
 
-  const rows: ClientRow[] = clients.map((client) => {
+  const rowsAll: ClientRow[] = clients.map((client) => {
     const profile  = profileMap[client.profile_id]
     const ret      = returnMap[client.id] ?? null
     const docCount = docCounts[client.id] ?? 0
@@ -76,6 +76,13 @@ export default async function AdminDashboardPage() {
       lastActivity: ret?.updated_at ?? null,
       flag,
     }
+  })
+  // Hide inert placeholder rows (no identity + no operational activity)
+  // so dashboard counts and quick lists reflect real client folders.
+  const rows = rowsAll.filter((row) => {
+    const hasIdentity = row.name !== "Unknown" || Boolean(row.entityType)
+    const hasActivity = Boolean(row.returnId) || row.docCount > 0 || row.msgCount > 0
+    return hasIdentity || hasActivity
   })
 
   // summary stats
@@ -130,7 +137,7 @@ export default async function AdminDashboardPage() {
         icon={LayoutDashboard}
       />
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <AdminStatCard icon={Users} label="Total clients" value={clients.length} />
+        <AdminStatCard icon={Users} label="Total clients" value={rows.length} />
         <AdminStatCard icon={Clock} label="In review" value={inReview} />
         <AdminStatCard icon={FileCheck} label="Ready to sign" value={readyToSign} />
         <AdminStatCard icon={AlertCircle} label="Needs attention" value={needsAttn} />

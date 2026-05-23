@@ -13,8 +13,13 @@ import { redirect } from "next/navigation"
 
 async function ensureClientFolderForProfile(profileId: string) {
   const admin = createAdminClient()
-  const { data: existing } = await admin.from("clients").select("id").eq("profile_id", profileId).maybeSingle()
-  if ((existing as { id?: string } | null)?.id) return
+  const { data: existingRows } = await admin
+    .from("clients")
+    .select("id")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: true })
+    .limit(1)
+  if ((existingRows ?? []).length > 0) return
   await admin.from("clients").insert({ profile_id: profileId } as never)
 }
 

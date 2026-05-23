@@ -12,7 +12,7 @@ export default async function AdminClientsPage() {
   const adminBasePath = getStaffAdminBasePath()
 
   const [clientsRes, returnsRes, docsRes, msgsRes] = await Promise.all([
-    supabase.from("clients").select("id, profile_id, entity_name, entity_type"),
+    supabase.from("clients").select("id, profile_id, entity_name, entity_type, created_at"),
     supabase.from("tax_returns").select("id, client_id, tax_year, service_type, status, updated_at"),
     supabase.from("documents").select("id, client_id"),
     supabase.from("messages").select("id, client_id, read_at, sender_role").eq("sender_role", "client").is("read_at", null),
@@ -23,7 +23,17 @@ export default async function AdminClientsPage() {
     profile_id: string
     entity_name: string | null
     entity_type: string | null
+    created_at: string
   }[]
+  const uniqueClients = Object.values(
+    clients.reduce<Record<string, (typeof clients)[number]>>((acc, client) => {
+      const existing = acc[client.profile_id]
+      if (!existing || new Date(client.created_at).getTime() < new Date(existing.created_at).getTime()) {
+        acc[client.profile_id] = client
+      }
+      return acc
+    }, {})
+  )
   const returns = (returnsRes.data ?? []) as {
     id: string
     client_id: string
@@ -35,7 +45,7 @@ export default async function AdminClientsPage() {
   const documents = (docsRes.data ?? []) as { id: string; client_id: string }[]
   const messages = (msgsRes.data ?? []) as { id: string; client_id: string }[]
 
-  const profileIds = clients.map((c) => c.profile_id)
+  const profileIds = uniqueClients.map((c) => c.profile_id)
   const { data: profilesData } = profileIds.length
     ? await supabase.from("profiles").select("id, full_name").in("id", profileIds)
     : { data: [] }
@@ -52,7 +62,7 @@ export default async function AdminClientsPage() {
   }, {})
   const returnMap = Object.fromEntries(returns.map((r) => [r.client_id, r]))
 
-  const rows: ClientRow[] = clients.map((client) => {
+  const rows: ClientRow[] = uniqueClients.map((client) => {
     const profile = profileMap[client.profile_id]
     const ret = returnMap[client.id] ?? null
     const docCount = docCounts[client.id] ?? 0
@@ -86,7 +96,7 @@ export default async function AdminClientsPage() {
         badge="Client Operations"
       />
       <section className="grid gap-4 sm:grid-cols-3">
-        <AdminStatCard icon={Users} label="Total clients" value={clients.length} />
+        <AdminStatCard icon={Users} label="Total clients" value={uniqueClients.length} />
         <AdminStatCard icon={FileText} label="Uploaded docs" value={documents.length} />
         <AdminStatCard icon={MessageSquare} label="Unread client messages" value={messages.length} />
       </section>
