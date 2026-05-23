@@ -77,7 +77,7 @@ export async function runBookkeepingAgentRun(
   let parsed
   try {
     const json = extractJson(rawLlmOutput)
-    parsed = BookkeepingClassificationOutputSchema.parse(json)
+    parsed = BookkeepingClassificationOutputSchema.parse(normalizeBookkeepingOutput(json))
   } catch (err) {
     await logAgentEvent(supabase, runId, "bookkeeping_parse_error", { error: String(err) })
     throw new Error(`Bookkeeping agent output failed schema validation: ${String(err)}`)
@@ -183,4 +183,112 @@ function extractJson(raw: string): unknown {
   const end = trimmed.lastIndexOf("}")
   if (start === -1 || end === -1) throw new Error("No JSON object found in LLM response")
   return JSON.parse(trimmed.slice(start, end + 1))
+}
+
+function normalizeBookkeepingOutput(raw: unknown): Record<string, unknown> {
+  const src = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
+  const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : [])
+  const strArray = (v: unknown): string[] =>
+    Array.isArray(v)
+      ? v.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      : []
+  const toNum = (v: unknown, fallback = 0): number =>
+    typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && Number.isFinite(Number(v)) ? Number(v) : fallback
+
+  const txSource = asArray(src.classified_transactions ?? src.transactions ?? src.classifications)
+  const classified = txSource.map((t, idx) => {
+    const riskRaw = typeof t.risk_level === "string" ? t.risk_level.toLowerCase() : ""
+    const risk = riskRaw === "low" || riskRaw === "medium" || riskRaw === "high" ? riskRaw : "medium"
+    const evRaw = typeof t.evidence_status === "string" ? t.evidence_status.toLowerCase() : ""
+    const evidence =
+      evRaw === "supported" || evRaw === "missing" || evRaw === "needs_review"
+        ? evRaw
+        : toNum(t.confidence, 0.6) < 0.75
+        ? "needs_review"
+        : "supported"
+    const conf = Math.max(0, Math.min(1, toNum(t.confidence, 0.6)))
+    return {
+      row_index: toNum(t.row_index ?? t.row ?? idx + 1, idx + 1),
+      posted_on:
+        (typeof t.posted_on === "string" && t.posted_on) ||
+        (typeof t.date === "string" && t.date) ||
+        null,
+      description:
+        (typeof t.description === "string" && t.description) ||
+        (typeof t.memo === "string" && t.memo) ||
+        null,
+      amount:
+        typeof t.amount === "number"
+          ? t.amount
+          : typeof t.amount === "string" && Number.isFinite(Number(t.amount))
+          ? Number(t.amount)
+          : null,
+      suggested_category:
+        (typeof t.suggested_category === "string" && t.suggested_category) ||
+        (typeof t.category === "string" && t.category) ||
+        "Uncategorized",
+      confidence: conf,
+      rationale:
+        (typeof t.rationale === "string" && t.rationale) ||
+        (typeof t.reason === "string" && t.reason) ||
+        "Classification rationale not provided by model.",
+      risk_level: risk,
+      evidence_status: evidence,
+      is_duplicate_candidate: Boolean(t.is_duplicate_candidate),
+      client_question:
+        typeof t.client_question === "string" && t.client_question.trim().length > 0
+          ? t.client_question
+          : undefined,
+    }
+  })
+
+  const rawFlags = asArray(src.flagged_items)
+  const flagged =
+    rawFlags.length > 0
+      ? rawFlags.map((f) => ({
+          row_index: toNum(f.row_index ?? f.row ?? 0, 0),
+          reason:
+            (typeof f.reason === "string" && f.reason) ||
+            "Needs reviewer validation.",
+          suggested_action:
+            (typeof f.suggested_action === "string" && f.suggested_action) ||
+            "Confirm category and evidence.",
+        }))
+      : classified
+          .filter((t) => t.confidence < 0.75 || t.evidence_status === "needs_review")
+          .map((t) => ({
+            row_index: t.row_index,
+            reason: "Low confidence or insufficient evidence.",
+            suggested_action: "Review and confirm the final category.",
+          }))
+
+  const dupRaw = asArray(src.duplicate_candidates)
+  const duplicates = dupRaw.map((d) => ({
+    row_indices: Array.isArray(d.row_indices) ? d.row_indices.map((x) => toNum(x, 0)).filter((x) => x > 0) : [],
+    reason: (typeof d.reason === "string" && d.reason) || "Possible duplicate pattern detected.",
+  }))
+
+  const summary =
+    (typeof src.summary === "string" && src.summary) ||
+    "Bookkeeping classification draft generated for human review."
+
+  const nextSteps = strArray(src.recommended_next_steps)
+
+  return {
+    agentKind: "bookkeeping",
+    classified_transactions: classified,
+    flagged_items: flagged,
+    duplicate_candidates: duplicates,
+    classified_count: toNum(src.classified_count, classified.length),
+    flagged_count: toNum(src.flagged_count, flagged.length),
+    low_confidence_count: toNum(
+      src.low_confidence_count,
+      classified.filter((t) => t.confidence < 0.75).length
+    ),
+    summary,
+    recommended_next_steps: nextSteps,
+    export_ready: typeof src.export_ready === "boolean" ? src.export_ready : flagged.length === 0,
+    draft_client_message:
+      typeof src.draft_client_message === "string" ? src.draft_client_message : undefined,
+  }
 }

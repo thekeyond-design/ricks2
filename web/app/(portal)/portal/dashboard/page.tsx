@@ -19,6 +19,13 @@ import { TAX_RETURN_CLIENT_COLUMNS } from "@/lib/portal/tax-return-select"
 import { getTaxSeasonPublicContext } from "@/lib/tax-season"
 import { IntakeClaimBanner } from "@/components/portal/intake-claim-banner"
 import { PortalOnboardingWelcome } from "@/components/portal/portal-onboarding-welcome"
+import { PortalLatestUpdateCard } from "@/components/portal/portal-latest-update-card"
+import { ClientReadyReportCard } from "@/components/portal/client-ready-report-card"
+import {
+  fetchApprovedArtifactsForRun,
+  fetchLatestApprovedAgentUpdate,
+} from "@/lib/portal/approved-agent-update"
+import { CLIENT_RETURN_STATUS } from "@/lib/agent-run-status-copy"
 
 const SERVICE_LABELS: Record<string, string> = {
   individual_tax: "Individual Tax Return",
@@ -59,6 +66,8 @@ export default async function PortalDashboardPage({
   let taxReturns: TaxReturn[]       = []
   let documents:  Document[]        = []
   let unreadCount                   = 0
+  let latestApprovedUpdate          = null as Awaited<ReturnType<typeof fetchLatestApprovedAgentUpdate>>
+  let approvedArtifacts: Awaited<ReturnType<typeof fetchApprovedArtifactsForRun>> = []
 
   if (clientId) {
     const [returnsRes, docsRes, msgsRes] = await Promise.all([
@@ -85,6 +94,15 @@ export default async function PortalDashboardPage({
     taxReturns  = (returnsRes.data  ?? []) as TaxReturn[]
     documents   = (docsRes.data     ?? []) as Document[]
     unreadCount = msgsRes.count     ?? 0
+
+    latestApprovedUpdate = await fetchLatestApprovedAgentUpdate(supabase, clientId)
+    if (latestApprovedUpdate) {
+      approvedArtifacts = await fetchApprovedArtifactsForRun(
+        supabase,
+        clientId,
+        latestApprovedUpdate.runId
+      )
+    }
   }
 
   const activeReturn = taxReturns[0] ?? null
@@ -100,14 +118,8 @@ export default async function PortalDashboardPage({
     complete: "Complete",
   }
 
-  const nextStepMap: Record<ReturnStatus, string> = {
-    received: "Upload any remaining tax forms so we can start review.",
-    missing_items: "Open messages and send the requested missing documents.",
-    in_review: "Our preparer is reviewing your file. We'll message if anything else is needed.",
-    ready_to_sign: "Check your portal messages for signature instructions.",
-    filed: "Your return has been submitted. Keep an eye on your dashboard for completion updates.",
-    complete: "Everything is complete for this tax year. You're all set.",
-  }
+  const needsUpload = status === "missing_items"
+  const returnStatusHint = CLIENT_RETURN_STATUS[status]?.hint ?? ""
 
   const quickActions = [
     {
@@ -224,6 +236,13 @@ export default async function PortalDashboardPage({
 
       <IntakeClaimBanner />
 
+      {clientId ? (
+        <>
+          <PortalLatestUpdateCard update={latestApprovedUpdate} needsUpload={needsUpload} />
+          <ClientReadyReportCard artifacts={approvedArtifacts} />
+        </>
+      ) : null}
+
       <section className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-8 rounded-2xl border bg-white p-6 shadow-sm">
           <div className="mb-5 flex items-center justify-between gap-3">
@@ -271,12 +290,12 @@ export default async function PortalDashboardPage({
               <Clock3 className="h-3.5 w-3.5" />
               Next best step
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-navy-dark">{nextStepMap[status]}</p>
+            <p className="mt-2 text-sm leading-relaxed text-navy-dark">{returnStatusHint}</p>
             <Link
-              href={status === "missing_items" ? "/portal/messages" : "/portal/upload"}
+              href={needsUpload ? "/portal/upload" : "/portal/messages"}
               className="mt-3 inline-flex h-11 items-center gap-1 text-sm font-semibold text-navy hover:text-navy-dark"
             >
-              {status === "missing_items" ? "Open messages" : "Upload documents"} <ArrowRight className="h-3.5 w-3.5" />
+              {needsUpload ? "Upload documents" : "Open messages"} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 

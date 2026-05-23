@@ -87,7 +87,7 @@ export async function runTaxAdvisoryAgentRun(
   let parsed
   try {
     const json = extractJson(rawLlmOutput)
-    parsed = TaxAdvisoryOutputSchema.parse(json)
+    parsed = TaxAdvisoryOutputSchema.parse(normalizeAdvisoryOutput(json))
   } catch (err) {
     await logAgentEvent(supabase, runId, "advisory_parse_error", { error: String(err) })
     throw new Error(`Tax advisory output failed schema validation: ${String(err)}`)
@@ -115,6 +115,7 @@ export async function runTaxAdvisoryAgentRun(
     potential_savings_areas: parsed.potential_savings_areas,
     risk_flags: parsed.risk_flags,
     missing_items: parsed.missing_items,
+    recommended_actions: parsed.recommended_actions,
     recommended_next_steps: parsed.recommended_next_steps,
     draft_client_message: parsed.draft_client_message,
     confidence_score: parsed.confidence_score,
@@ -195,4 +196,102 @@ function extractJson(raw: string): unknown {
   const end = trimmed.lastIndexOf("}")
   if (start === -1 || end === -1) throw new Error("No JSON object found in LLM response")
   return JSON.parse(trimmed.slice(start, end + 1))
+}
+
+function normalizeAdvisoryOutput(raw: unknown): Record<string, unknown> {
+  const src = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
+  const asArray = (v: unknown): string[] =>
+    Array.isArray(v)
+      ? v.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      : []
+
+  const toBool = (v: unknown, fallback = false): boolean =>
+    typeof v === "boolean" ? v : fallback
+  const toConfidence = (v: unknown): number => {
+    if (typeof v === "number" && Number.isFinite(v)) return Math.max(0, Math.min(100, v))
+    if (typeof v === "string") {
+      const n = Number(v.replace(/[^\d.]/g, ""))
+      if (Number.isFinite(n)) return Math.max(0, Math.min(100, n))
+    }
+    return 65
+  }
+  const normalizeCategory = (v: unknown):
+    | "individual_tax_savings"
+    | "small_business_owner"
+    | "real_estate"
+    | "irs_notice"
+    | "insurance_estate" => {
+    const s = typeof v === "string" ? v.toLowerCase() : ""
+    if (s.includes("individual")) return "individual_tax_savings"
+    if (s.includes("real")) return "real_estate"
+    if (s.includes("irs") || s.includes("notice") || s.includes("compliance")) return "irs_notice"
+    if (s.includes("insurance") || s.includes("estate")) return "insurance_estate"
+    return "small_business_owner"
+  }
+
+  const rawActions = Array.isArray(src.recommended_actions)
+    ? src.recommended_actions
+    : Array.isArray(src.recommendations)
+    ? src.recommendations
+    : []
+
+  const recommendedActions = rawActions.map((item) => {
+    if (typeof item === "string") {
+      return {
+        recommendation: item,
+        why_it_matters: "Potential planning opportunity identified from available facts.",
+        potential_tax_impact: "Potential tax effect requires advisor confirmation.",
+        required_documents: [],
+        risk_level: "medium" as const,
+        confidence_score: 60,
+        human_review_required: true,
+        implementation_steps: ["Review with advisor before implementation."],
+      }
+    }
+    const obj = (item ?? {}) as Record<string, unknown>
+    const riskRaw = typeof obj.risk_level === "string" ? obj.risk_level.toLowerCase() : ""
+    const risk =
+      riskRaw === "low" || riskRaw === "medium" || riskRaw === "high" ? riskRaw : ("medium" as const)
+    return {
+      recommendation:
+        (typeof obj.recommendation === "string" && obj.recommendation) ||
+        (typeof obj.action === "string" && obj.action) ||
+        "Advisor follow-up required",
+      why_it_matters:
+        (typeof obj.why_it_matters === "string" && obj.why_it_matters) ||
+        (typeof obj.rationale === "string" && obj.rationale) ||
+        "Needs advisor review for impact and compliance.",
+      potential_tax_impact:
+        (typeof obj.potential_tax_impact === "string" && obj.potential_tax_impact) ||
+        "Potential tax impact pending advisor confirmation.",
+      required_documents: asArray(obj.required_documents),
+      risk_level: risk,
+      confidence_score: toConfidence(obj.confidence_score),
+      human_review_required: true,
+      implementation_steps: asArray(obj.implementation_steps),
+    }
+  })
+
+  return {
+    agentKind: "advisory",
+    advisory_category: normalizeCategory(src.advisory_category),
+    summary:
+      (typeof src.summary === "string" && src.summary) ||
+      "Advisory draft generated. Human advisor review is required before client delivery.",
+    potential_savings_areas: asArray(src.potential_savings_areas),
+    risk_flags: asArray(src.risk_flags),
+    missing_items: asArray(src.missing_items),
+    recommended_actions: recommendedActions,
+    recommended_next_steps: asArray(src.recommended_next_steps),
+    insurance_review_needed: toBool(src.insurance_review_needed),
+    estate_planning_review_needed: toBool(src.estate_planning_review_needed),
+    retirement_strategy_needed: toBool(src.retirement_strategy_needed),
+    entity_review_needed: toBool(src.entity_review_needed),
+    human_review_required: true,
+    confidence_score: toConfidence(src.confidence_score),
+    assumptions: asArray(src.assumptions),
+    advisor_notes: (typeof src.advisor_notes === "string" && src.advisor_notes) || "",
+    draft_client_message:
+      typeof src.draft_client_message === "string" ? src.draft_client_message : undefined,
+  }
 }

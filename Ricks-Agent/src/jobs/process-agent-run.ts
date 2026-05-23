@@ -51,9 +51,7 @@ export async function processAgentRun(
       ? (outputRecord.export_artifact_ids as string[])
       : []
 
-    const reviewerFlags = Array.isArray(outputRecord.reviewer_flags)
-      ? (outputRecord.reviewer_flags as string[])
-      : []
+    const reviewerFlags = resolveReviewerFlags(outputRecord, agentKind)
 
     await notifyAgentRunCompleted(env, {
       runId,
@@ -133,4 +131,21 @@ export async function processAgentRun(
       errorMessage: message,
     })
   }
+}
+
+function resolveReviewerFlags(
+  outputRecord: Record<string, unknown>,
+  agentKind: AgentKind
+): string[] {
+  if (Array.isArray(outputRecord.reviewer_flags)) {
+    return (outputRecord.reviewer_flags as unknown[]).filter(
+      (v): v is string => typeof v === "string" && v.trim().length > 0
+    )
+  }
+  if (agentKind === "advisory" && Array.isArray(outputRecord.risk_flags)) {
+    return (outputRecord.risk_flags as unknown[]).filter(
+      (v): v is string => typeof v === "string" && v.trim().length > 0
+    )
+  }
+  return []
 }

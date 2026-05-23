@@ -31,9 +31,5 @@ export async function getStaffAccessRole(
     /* SUPABASE_SERVICE_ROLE_KEY missing (local) */
   }
 
-  const meta =
-    normalizeRole(user.user_metadata?.role) ?? normalizeRole(user.app_metadata?.role)
-  if (meta === "staff" || meta === "admin") return meta
-
   return null
 }

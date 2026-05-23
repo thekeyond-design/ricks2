@@ -7,6 +7,14 @@ import { StatusTracker } from "@/components/portal/status-tracker"
 import { ArrowRight, FileText, MessageSquare, CalendarClock, ReceiptText, Eye } from "lucide-react"
 import type { ReturnStatus, TaxReturn, Document } from "@/types/database"
 import { TAX_RETURN_CLIENT_COLUMNS } from "@/lib/portal/tax-return-select"
+import { PortalLatestUpdateCard } from "@/components/portal/portal-latest-update-card"
+import { ClientReadyReportCard } from "@/components/portal/client-ready-report-card"
+import { PortalReturnStatusLegend } from "@/components/portal/portal-return-status-legend"
+import { CLIENT_RETURN_STATUS } from "@/lib/agent-run-status-copy"
+import {
+  fetchApprovedArtifactsForRun,
+  fetchLatestApprovedAgentUpdate,
+} from "@/lib/portal/approved-agent-update"
 
 export const metadata = { title: "Return Status | Rick Accounting" }
 
@@ -18,15 +26,6 @@ const SERVICE_LABELS: Record<string, string> = {
   advisory: "Advisory",
   prior_year: "Prior Year Return",
   irs_notice: "IRS Notice Response",
-}
-
-const STEP_HINTS: Record<ReturnStatus, string> = {
-  received: "We have your files. Upload any remaining forms so review can start.",
-  missing_items: "We need additional items before processing can continue.",
-  in_review: "Your preparer is actively working through your return details.",
-  ready_to_sign: "Your return is complete and waiting for signatures.",
-  filed: "Your return has been submitted to tax authorities.",
-  complete: "Everything is complete for this tax year.",
 }
 
 export default async function PortalStatusPage() {
@@ -45,7 +44,7 @@ export default async function PortalStatusPage() {
     )
   }
 
-  const [returnsRes, docsRes] = await Promise.all([
+  const [returnsRes, docsRes, latestApprovedUpdate] = await Promise.all([
     supabase
       .from("tax_returns")
       .select(TAX_RETURN_CLIENT_COLUMNS)
@@ -53,11 +52,16 @@ export default async function PortalStatusPage() {
       .order("tax_year", { ascending: false })
       .limit(1),
     supabase.from("documents").select("*").eq("client_id", clientId).order("created_at", { ascending: false }).limit(20),
+    fetchLatestApprovedAgentUpdate(supabase, clientId),
   ])
 
   const activeReturn = ((returnsRes.data ?? []) as TaxReturn[])[0] ?? null
   const documents = (docsRes.data ?? []) as Document[]
   const status = (activeReturn?.status ?? "received") as ReturnStatus
+  const needsUpload = status === "missing_items"
+  const approvedArtifacts = latestApprovedUpdate
+    ? await fetchApprovedArtifactsForRun(supabase, clientId, latestApprovedUpdate.runId)
+    : []
   const taxYear = activeReturn?.tax_year ?? new Date().getFullYear() - 1
   const returnCopyDoc = documents.find((doc) => doc.tax_return_id === activeReturn?.id)
     ?? documents.find((doc) => /(?:^|\b)(?:return|tax\s*return|1040|1120|1065)(?:\b|$)/i.test(doc.file_name))
@@ -71,20 +75,27 @@ export default async function PortalStatusPage() {
         </p>
       </section>
 
+      <PortalLatestUpdateCard update={latestApprovedUpdate} needsUpload={needsUpload} />
+      <ClientReadyReportCard artifacts={approvedArtifacts} />
+
       <section className="rounded-2xl border bg-white p-6 shadow-sm">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-semibold text-foreground">
               {activeReturn ? `${taxYear} ${SERVICE_LABELS[activeReturn.service_type] ?? activeReturn.service_type}` : `${taxYear} Tax Year`}
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">{STEP_HINTS[status]}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {CLIENT_RETURN_STATUS[status]?.hint ?? ""}
+            </p>
           </div>
           <span className="inline-flex rounded-full bg-gold-pale px-3 py-1 text-xs font-semibold text-navy">
-            {status.replace("_", " ")}
+            {CLIENT_RETURN_STATUS[status]?.label ?? status.replace(/_/g, " ")}
           </span>
         </div>
         <StatusTracker status={status} />
       </section>
+
+      <PortalReturnStatusLegend current={status} />
 
       <section className="grid gap-4 lg:grid-cols-3">
         <Link href="/portal/upload" className="rounded-2xl border bg-white p-4 shadow-sm transition-colors hover:border-gold">

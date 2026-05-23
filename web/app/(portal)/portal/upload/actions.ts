@@ -106,6 +106,11 @@ export async function recordUpload(payload: {
   const clientId = await ensureClientRecord(user.id)
   if (!clientId) return { error: "Could not resolve client record" }
 
+  const expectedPrefix = `${user.id}/`
+  if (!payload.filePath.startsWith(expectedPrefix)) {
+    return { error: "Invalid upload path" }
+  }
+
   const windowStart = new Date(Date.now() - 60_000).toISOString()
   const { count } = await supabase
     .from("documents")

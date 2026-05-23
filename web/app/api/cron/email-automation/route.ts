@@ -15,6 +15,9 @@ export async function GET(req: Request) {
   const auth = req.headers.get("authorization")
 
   if (!secret) {
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+      return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 })
+    }
     return NextResponse.json({
       ok: true,
       skipped:

@@ -204,6 +204,10 @@ export async function scanClientsWithoutUploads(admin: Admin, limit = 20) {
  * Documents are deleted from Storage bucket and then removed from DB.
  */
 export async function enforcePortalRetention(admin: Admin, maxAgeMonths = 7, batch = 250) {
+  if (process.env.PORTAL_RETENTION_ENABLED !== "true") {
+    return
+  }
+
   const cutoff = new Date()
   cutoff.setMonth(cutoff.getMonth() - maxAgeMonths)
   const cutoffIso = cutoff.toISOString()

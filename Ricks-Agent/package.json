@@ -12,7 +12,8 @@
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "worker": "node dist/index.js",
-    "seed:demo-queue": "tsx scripts/seed-demo-queue.ts"
+    "seed:demo-queue": "tsx scripts/seed-demo-queue.ts",
+    "smoke:test-agents": "tsx scripts/smoke-test-agents.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

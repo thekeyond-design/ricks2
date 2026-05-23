@@ -71,6 +71,7 @@ export interface TaxAdvisoryAgentOutputPayload {
   potential_savings_areas?: string[]
   risk_flags?: string[]
   missing_items?: string[]
+  recommended_actions?: AdvisoryRecommendation[]
   recommended_next_steps?: string[]
   draft_client_message?: string
   confidence_score?: number
@@ -85,6 +86,17 @@ export interface TaxAdvisoryAgentOutputPayload {
   approved_at?: string
   approved_by?: string
   published_client_message?: string
+}
+
+export interface AdvisoryRecommendation {
+  recommendation: string
+  why_it_matters: string
+  potential_tax_impact: string
+  required_documents: string[]
+  risk_level: "low" | "medium" | "high"
+  confidence_score: number
+  human_review_required: boolean
+  implementation_steps: string[]
 }
 
 export interface DeductionItem {

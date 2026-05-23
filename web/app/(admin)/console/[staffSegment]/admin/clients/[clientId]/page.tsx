@@ -13,6 +13,9 @@ import { Calendar, MessageSquare, Bot, Sparkles, ClipboardList } from "lucide-re
 import type { ReturnStatus, Message, AgentRun, AgentRunStatus } from "@/types/database"
 import { ClientDigitalFolder, type ClientTimelineEvent } from "@/components/admin/client-digital-folder"
 import { ClientFolderDocumentsPanel } from "@/components/admin/client-folder-documents-panel"
+import { AgentStatusLegend } from "@/components/admin/agent-status-legend"
+import { AgentRunStatusHelp } from "@/components/admin/agent-run-status-help"
+import { ADMIN_AGENT_RUN_STATUS } from "@/lib/agent-run-status-copy"
 
 const STATUS_OPTIONS: { value: ReturnStatus; label: string }[] = [
   { value: "received",      label: "Received" },
@@ -33,17 +36,9 @@ const SERVICE_LABELS: Record<string, string> = {
   irs_notice:     "IRS Notice Response",
 }
 
-const AGENT_STATUS_LABELS: Record<AgentRunStatus, string> = {
-  draft: "Draft",
-  queued: "Queued",
-  running: "Running",
-  paused: "Paused",
-  blocked: "Blocked",
-  completed: "Completed",
-  failed: "Failed",
-  approved: "Approved",
-  rejected: "Rejected",
-}
+const AGENT_STATUS_LABELS: Record<AgentRunStatus, string> = Object.fromEntries(
+  (Object.keys(ADMIN_AGENT_RUN_STATUS) as AgentRunStatus[]).map((s) => [s, ADMIN_AGENT_RUN_STATUS[s].label])
+) as Record<AgentRunStatus, string>
 
 function formatBytes(bytes: number) {
   if (bytes < 1024)        return `${bytes} B`
@@ -577,6 +572,8 @@ export default async function ClientFolderPage({
           </form>
         </div>
 
+        <AgentStatusLegend />
+
         <div className="rounded-xl border bg-white shadow-sm divide-y">
           {agentRuns.length === 0 ? (
             <p className="px-4 py-8 text-sm text-muted-foreground">No agent runs yet.</p>
@@ -586,6 +583,14 @@ export default async function ClientFolderPage({
               const output = (run.output_payload ?? null) as Record<string, unknown> | null
               const steps = Array.isArray(output?.recommended_next_steps) ? (output?.recommended_next_steps as string[]) : []
               const snapshot = output?.intake_snapshot as { documentCount?: number } | undefined
+              const draftClientMessage =
+                typeof output?.draft_client_message === "string"
+                  ? (output.draft_client_message as string).trim()
+                  : ""
+              const publishedClientMessage =
+                typeof output?.published_client_message === "string"
+                  ? (output.published_client_message as string).trim()
+                  : ""
               const rejectReason =
                 typeof output?.rejection_reason === "string" ? (output.rejection_reason as string) : null
               const canReview = run.status === "completed"
@@ -600,6 +605,8 @@ export default async function ClientFolderPage({
                       {AGENT_STATUS_LABELS[run.status]}
                     </span>
                   </div>
+
+                  <AgentRunStatusHelp status={run.status} />
 
                   <p className="text-xs text-muted-foreground">
                     Created {new Date(run.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
@@ -616,6 +623,20 @@ export default async function ClientFolderPage({
 
                   {typeof output?.summary === "string" ? (
                     <p className="text-sm text-foreground">{output.summary}</p>
+                  ) : null}
+
+                  {draftClientMessage ? (
+                    <div className="rounded-md border border-blue-200 bg-blue-50 px-2 py-2">
+                      <p className="text-[11px] font-semibold text-blue-800">Draft client message (not sent yet)</p>
+                      <p className="mt-1 text-xs text-blue-900 whitespace-pre-wrap">{draftClientMessage}</p>
+                    </div>
+                  ) : null}
+
+                  {publishedClientMessage ? (
+                    <div className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-2">
+                      <p className="text-[11px] font-semibold text-emerald-800">Published client message (sent on approval)</p>
+                      <p className="mt-1 text-xs text-emerald-900 whitespace-pre-wrap">{publishedClientMessage}</p>
+                    </div>
                   ) : null}
 
                   {steps.length > 0 ? (
@@ -647,6 +668,13 @@ export default async function ClientFolderPage({
                     </form>
                   ) : null}
 
+                  <a
+                    href={`${adminBase}/clients/${clientId}/runs/${run.id}`}
+                    className="inline-flex text-xs font-semibold text-navy hover:underline"
+                  >
+                    Open full run output
+                  </a>
+
                   {canReview ? (
                     <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-end">
                       <form action={approveAgentRun} className="flex">
@@ -656,14 +684,14 @@ export default async function ClientFolderPage({
                           type="submit"
                           className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
                         >
-                          Approve
+                          Approve &amp; publish to client
                         </button>
                       </form>
                       <form action={rejectAgentRun} className="flex flex-1 flex-col gap-2 min-w-[200px] max-w-md">
                         <input type="hidden" name="runId" value={run.id} />
                         <input type="hidden" name="clientId" value={clientId} />
                         <label className="text-[11px] font-medium text-foreground">
-                          Reject (optional note)
+                          Reject — internal discard (optional note)
                           <textarea
                             name="reason"
                             rows={2}

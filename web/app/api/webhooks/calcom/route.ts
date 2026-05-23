@@ -46,6 +46,9 @@ function formatStartLabel(iso: string) {
 export async function POST(req: Request) {
   const secret = process.env.CALCOM_WEBHOOK_SECRET?.trim()
   if (!secret) {
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+      return NextResponse.json({ error: "CALCOM_WEBHOOK_SECRET is not configured" }, { status: 503 })
+    }
     return NextResponse.json({
       ok: true,
       skipped: "CALCOM_WEBHOOK_SECRET not set — booking emails disabled until you add a secret and configure the Cal.com webhook.",
