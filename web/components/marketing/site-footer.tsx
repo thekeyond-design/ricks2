@@ -19,7 +19,6 @@ export function SiteFooter() {
           <div>
             <p className="text-sm font-semibold">Contact Information</p>
             <div className="mt-3 space-y-2 text-sm text-white/80">
-              <p>Phone: <span className="font-semibold text-white">Soon</span></p>
               <p>Email: <a href="mailto:info@ricksaccounting.com" className="font-semibold text-white hover:underline">info@ricksaccounting.com</a></p>
               <p>Address: 114 National Highway<br />Thomasville, NC 27360</p>
             </div>
@@ -28,17 +27,9 @@ export function SiteFooter() {
             <p className="text-sm font-semibold">Office Hours</p>
             <div className="mt-3 space-y-3 text-sm text-white/80">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Non-tax season</p>
-                <p className="mt-1">Mon - Thu: 9:00 am - 4:00 pm</p>
-                <p>Friday: 9:00 am - 1:00 pm</p>
-                <p>Sat - Sun: Closed</p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Tax season (Feb 1 - Apr 15)</p>
-                <p className="mt-1">Mon - Thu: 9:00 am - 7:00 pm</p>
-                <p>Friday: 9:00 am - 5:00 pm</p>
-                <p>Saturday: 9:00 am - 2:00 pm</p>
-                <p>Sunday: Closed</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Hours Placeholder</p>
+                <p className="mt-1 font-medium text-white">Open Monday-Friday</p>
+                <p>Exact hours will be posted soon.</p>
               </div>
             </div>
           </div>
