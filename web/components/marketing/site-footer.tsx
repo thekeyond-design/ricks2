@@ -3,54 +3,56 @@ import { LeadMagnetCapture } from "@/components/home/lead-magnet-capture"
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-primary text-primary-foreground">
+    <footer className="border-t bg-[#15171d] text-white">
       <div className="container mx-auto max-w-6xl px-4 py-12">
-        <div className="grid gap-8 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <p className="font-semibold text-lg mb-2">Rick Accounting Inc.</p>
-            <p className="text-primary-foreground/70 text-sm leading-relaxed">
-              Trusted tax preparation, bookkeeping, payroll, and advisory services
-              in Thomasville, NC since 1994.
-            </p>
-            <div className="mt-4 text-sm text-primary-foreground/70 space-y-1">
-              <p>114 National Highway</p>
-              <p>Thomasville, NC 27360</p>
+        <div className="grid gap-8 md:grid-cols-3">
+          <div>
+            <p className="text-sm font-semibold">Browse Our Website</p>
+            <ul className="mt-3 space-y-2 text-sm text-white/80">
+              <li><Link href="/" className="hover:text-white transition-colors">Home</Link></li>
+              <li><Link href="/individual-tax" className="hover:text-white transition-colors">Tax Preparation</Link></li>
+              <li><Link href="/get-started" className="hover:text-white transition-colors">Tax Filing</Link></li>
+              <li><Link href="/bookkeeping-payroll" className="hover:text-white transition-colors">Payroll Services</Link></li>
+              <li><Link href="/contact" className="hover:text-white transition-colors">Contact</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Contact Information</p>
+            <div className="mt-3 space-y-2 text-sm text-white/80">
+              <p>Phone: <span className="font-semibold text-white">Soon</span></p>
+              <p>Email: <a href="mailto:info@ricksaccounting.com" className="font-semibold text-white hover:underline">info@ricksaccounting.com</a></p>
+              <p>Address: 114 National Highway<br />Thomasville, NC 27360</p>
             </div>
           </div>
-
           <div>
-            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-primary-foreground/60">Services</p>
-            <ul className="space-y-2 text-sm text-primary-foreground/80">
-              <li><Link href="/individual-tax" className="hover:text-primary-foreground transition-colors">Individual Tax</Link></li>
-              <li><Link href="/business-services" className="hover:text-primary-foreground transition-colors">Business Services</Link></li>
-              <li><Link href="/bookkeeping-payroll" className="hover:text-primary-foreground transition-colors">Bookkeeping & Payroll</Link></li>
-              <li><Link href="/audit-advisory" className="hover:text-primary-foreground transition-colors">Audit & Advisory</Link></li>
-              <li><Link href="/advanced-planning" className="hover:text-primary-foreground transition-colors">Advanced Planning</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <p className="font-semibold mb-3 text-sm uppercase tracking-wide text-primary-foreground/60">Quick Links</p>
-            <ul className="space-y-2 text-sm text-primary-foreground/80">
-              <li><Link href="/get-started" className="hover:text-primary-foreground transition-colors">Get Started</Link></li>
-              <li><Link href="/pricing" className="hover:text-primary-foreground transition-colors">Pricing</Link></li>
-              <li><Link href="/portal/dashboard" className="hover:text-primary-foreground transition-colors">Client Portal</Link></li>
-              <li><Link href="/contact" className="hover:text-primary-foreground transition-colors">Contact</Link></li>
-              <li><Link href="/resources" className="hover:text-primary-foreground transition-colors">Resources</Link></li>
-              <li><Link href="/about" className="hover:text-primary-foreground transition-colors">About Us</Link></li>
-            </ul>
+            <p className="text-sm font-semibold">Office Hours</p>
+            <div className="mt-3 space-y-3 text-sm text-white/80">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Non-tax season</p>
+                <p className="mt-1">Mon - Thu: 9:00 am - 4:00 pm</p>
+                <p>Friday: 9:00 am - 1:00 pm</p>
+                <p>Sat - Sun: Closed</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Tax season (Feb 1 - Apr 15)</p>
+                <p className="mt-1">Mon - Thu: 9:00 am - 7:00 pm</p>
+                <p>Friday: 9:00 am - 5:00 pm</p>
+                <p>Saturday: 9:00 am - 2:00 pm</p>
+                <p>Sunday: Closed</p>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 border-t border-primary-foreground/20 pt-8">
+        <div className="mt-10 border-t border-white/20 pt-8">
           <LeadMagnetCapture variant="footer" source="homepage_footer" />
         </div>
 
-        <div className="mt-10 border-t border-primary-foreground/20 pt-6 flex flex-col sm:flex-row justify-between gap-4 text-xs text-primary-foreground/50">
+        <div className="mt-10 border-t border-white/20 pt-6 flex flex-col sm:flex-row justify-between gap-4 text-xs text-white/50">
           <p>© {new Date().getFullYear()} Rick Accounting Inc. All rights reserved.</p>
           <div className="flex gap-4">
-            <Link href="/privacy" className="hover:text-primary-foreground/80 transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="hover:text-primary-foreground/80 transition-colors">Terms of Use</Link>
+            <Link href="/privacy" className="hover:text-white/80 transition-colors">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-white/80 transition-colors">Terms of Use</Link>
           </div>
         </div>
       </div>

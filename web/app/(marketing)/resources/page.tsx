@@ -155,48 +155,6 @@ export default function ResourcesPage() {
           ))}
         </section>
 
-        <section className="rounded-2xl bg-[#15171d] p-6 text-white shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
-          <div className="grid gap-8 md:grid-cols-3">
-            <div>
-              <p className="text-sm font-semibold">Browse Our Website</p>
-              <ul className="mt-3 space-y-2 text-sm text-white/80">
-                <li><Link href="/" className="hover:text-white">Home</Link></li>
-                <li><Link href="/individual-tax" className="hover:text-white">Tax Preparation</Link></li>
-                <li><Link href="/resources" className="hover:text-white">Resources</Link></li>
-                <li><Link href="/bookkeeping-payroll" className="hover:text-white">Payroll Services</Link></li>
-                <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-sm font-semibold">Contact Information</p>
-              <div className="mt-3 space-y-2 text-sm text-white/80">
-                <p>Phone: <a href="tel:+13368414411" className="font-semibold text-white hover:underline">(336) 841-4411</a></p>
-                <p>Fax Line: (336) 841-4134</p>
-                <p>Email: <a href="mailto:maryk@northstate.net" className="font-semibold text-white hover:underline">maryk@northstate.net</a></p>
-                <p>Address: 1007 E Lexington Ave<br />High Point, NC 27262</p>
-              </div>
-            </div>
-            <div>
-              <p className="text-sm font-semibold">Office Hours</p>
-              <div className="mt-3 space-y-3 text-sm text-white/80">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Non-tax season</p>
-                  <p className="mt-1">Mon - Thu: 9:00 am - 4:00 pm</p>
-                  <p>Friday: 9:00 am - 1:00 pm</p>
-                  <p>Sat - Sun: Closed</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Tax season (Feb 1 - Apr 15)</p>
-                  <p className="mt-1">Mon - Thu: 9:00 am - 7:00 pm</p>
-                  <p>Friday: 9:00 am - 5:00 pm</p>
-                  <p>Saturday: 9:00 am - 2:00 pm</p>
-                  <p>Sunday: Closed</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section className="rounded-2xl border bg-white p-5 shadow-sm">
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-gold" /> Security reminder
