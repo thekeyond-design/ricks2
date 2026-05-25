@@ -132,7 +132,13 @@ async function main() {
 
   await supabase
     .from("clients")
-    .update({ bookkeeping_mode: bookkeepingMode } as never)
+    .update({
+      bookkeeping_mode: bookkeepingMode,
+      primary_state: "NC",
+      filing_states: ["NC"],
+      multi_state_filer: false,
+      moved_this_year: false,
+    } as never)
     .eq("id", clientId)
 
   const { data: run, error: runErr } = await supabase
@@ -146,6 +152,10 @@ async function main() {
       input_payload: {
         agentKind: kind,
         bookkeeping_mode: bookkeepingMode,
+        primary_state: "NC",
+        filing_states: ["NC"],
+        multi_state_filer: false,
+        moved_this_year: false,
         taskGoal,
         priority: "normal",
         constraints: "",

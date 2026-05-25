@@ -75,6 +75,10 @@ export async function buildTaxAdvisoryExport(
     agentOutput.advisor_notes || "_No notes._"
   )
 
+  if (agentOutput.budget_recommendations.length > 0) {
+    advisorLines.push("", "## Budget Recommendations", ...agentOutput.budget_recommendations.map((r) => `- ${r}`))
+  }
+
   const advisorId = await persistArtifact(supabase, {
     clientId,
     agentRunId,
@@ -108,6 +112,9 @@ export async function buildTaxAdvisoryExport(
     ...(agentOutput.recommended_next_steps.length
       ? agentOutput.recommended_next_steps.map((s) => `- ${s}`)
       : ["- Advisor review in progress."]),
+    ...(agentOutput.budget_recommendations.length
+      ? ["", "## Budget Planning Suggestions", ...agentOutput.budget_recommendations.map((r) => `- ${r}`)]
+      : []),
     "",
     agentOutput.draft_client_message || "",
   ].filter(Boolean)

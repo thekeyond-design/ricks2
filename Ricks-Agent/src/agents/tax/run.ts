@@ -184,6 +184,16 @@ function buildTaxUserMessage(opts: {
     `## Client Context`,
     `- Tax year: ${taxYear ?? "unknown"}`,
     `- Entity / service type: ${entityType ?? "unknown"}`,
+    input.primary_state ? `- Primary filing state: ${redactSensitiveText(input.primary_state)}` : null,
+    input.filing_states?.length
+      ? `- Filing states: ${input.filing_states.map((s) => redactSensitiveText(s)).join(", ")}`
+      : null,
+    typeof input.multi_state_filer === "boolean"
+      ? `- Multi-state filer: ${input.multi_state_filer ? "yes" : "no"}`
+      : null,
+    typeof input.moved_this_year === "boolean"
+      ? `- Moved states this year: ${input.moved_this_year ? "yes" : "no"}`
+      : null,
     `- Documents on file: ${snapshot.documentCount}`,
     snapshot.linkedReturnStatus ? `- Return status: ${snapshot.linkedReturnStatus}` : null,
     input.latest_intake_snapshot?.staff_summary
@@ -198,6 +208,8 @@ function buildTaxUserMessage(opts: {
     "",
     "## Instructions",
     "Analyze all available data and return valid JSON matching the TaxAgentOutput schema.",
+    "Support prior-year work without assuming current-year-only rules (example: 2023 back taxes).",
+    "Include state-aware reviewer notes when filing location context indicates multi-state or moved-state scenarios.",
     "Do not include any text before or after the JSON object.",
     "All deductions must be classified. Do not mark a deduction Supported unless evidence exists.",
     "Reviewer approval is required before any item is finalized or filed.",

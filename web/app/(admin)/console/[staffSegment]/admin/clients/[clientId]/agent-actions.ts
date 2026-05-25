@@ -23,18 +23,36 @@ async function fetchLatestIntakeSnapshot(supabase: SupabaseServer, clientId: str
   } | null
 }
 
-async function fetchClientBookkeepingMode(
+async function fetchClientRunProfile(
   supabase: SupabaseServer,
   clientId: string
-): Promise<"quickbooks_partner" | "full_agent"> {
+): Promise<{
+  bookkeeping_mode: "quickbooks_partner" | "full_agent"
+  primary_state: string | null
+  filing_states: string[] | null
+  multi_state_filer: boolean | null
+  moved_this_year: boolean | null
+}> {
   const { data } = await supabase
     .from("clients")
-    .select("bookkeeping_mode")
+    .select("bookkeeping_mode, primary_state, filing_states, multi_state_filer, moved_this_year")
     .eq("id", clientId)
     .maybeSingle()
 
-  const mode = (data as { bookkeeping_mode?: string } | null)?.bookkeeping_mode
-  return mode === "quickbooks_partner" ? "quickbooks_partner" : "full_agent"
+  const row = (data as {
+    bookkeeping_mode?: string
+    primary_state?: string | null
+    filing_states?: string[] | null
+    multi_state_filer?: boolean | null
+    moved_this_year?: boolean | null
+  } | null) ?? null
+  return {
+    bookkeeping_mode: row?.bookkeeping_mode === "quickbooks_partner" ? "quickbooks_partner" : "full_agent",
+    primary_state: row?.primary_state ?? null,
+    filing_states: row?.filing_states ?? null,
+    multi_state_filer: typeof row?.multi_state_filer === "boolean" ? row.multi_state_filer : null,
+    moved_this_year: typeof row?.moved_this_year === "boolean" ? row.moved_this_year : null,
+  }
 }
 
 export async function queueAgentRun(formData: FormData) {
@@ -61,9 +79,9 @@ export async function queueAgentRun(formData: FormData) {
   } = await supabase.auth.getUser()
   if (!user) return
 
-  const [latestIntake, bookkeepingMode] = await Promise.all([
+  const [latestIntake, clientProfile] = await Promise.all([
     fetchLatestIntakeSnapshot(supabase, clientId),
-    fetchClientBookkeepingMode(supabase, clientId),
+    fetchClientRunProfile(supabase, clientId),
   ])
 
   const { data: run, error } = await supabase
@@ -80,7 +98,11 @@ export async function queueAgentRun(formData: FormData) {
         priority,
         constraints,
         notes,
-        bookkeeping_mode: bookkeepingMode,
+        bookkeeping_mode: clientProfile.bookkeeping_mode,
+        primary_state: clientProfile.primary_state,
+        filing_states: clientProfile.filing_states,
+        multi_state_filer: clientProfile.multi_state_filer,
+        moved_this_year: clientProfile.moved_this_year,
         taxYear: Number.isNaN(taxYear) ? null : taxYear,
         serviceType,
         import_batch_id: importBatchId,

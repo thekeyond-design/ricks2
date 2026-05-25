@@ -86,6 +86,25 @@ export async function buildBookkeepingExport(
     flagLines.push(`- ${step}`)
   }
 
+  if (agentOutput.budget_summary) {
+    flagLines.push("")
+    flagLines.push("## Budget Snapshot (Draft)")
+    flagLines.push(
+      `- Monthly target revenue: ${agentOutput.budget_summary.monthly_target_revenue ?? "n/a"}`
+    )
+    flagLines.push(
+      `- Projected monthly spend: ${agentOutput.budget_summary.projected_monthly_spend ?? "n/a"}`
+    )
+    flagLines.push(`- Projected monthly net: ${agentOutput.budget_summary.projected_monthly_net ?? "n/a"}`)
+    flagLines.push(`- Variance to target: ${agentOutput.budget_summary.variance_to_target ?? "n/a"}`)
+    if (agentOutput.budget_summary.recommendations.length > 0) {
+      flagLines.push("- Budget recommendations:")
+      for (const rec of agentOutput.budget_summary.recommendations) {
+        flagLines.push(`  - ${rec}`)
+      }
+    }
+  }
+
   const flagContent = flagLines.join("\n")
   const flagId = await persistArtifact(supabase, {
     clientId,

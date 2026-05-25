@@ -58,12 +58,16 @@ export default async function PortalDashboardPage({
   // fetch client record
   const clientRes = await supabase
     .from("clients")
-    .select("id, bookkeeping_mode, onboarding_completed_at, needs_bookkeeping, uses_quickbooks")
+    .select("id, primary_state, filing_states, multi_state_filer, moved_this_year, bookkeeping_mode, onboarding_completed_at, needs_bookkeeping, uses_quickbooks")
     .eq("profile_id", user.id)
     .maybeSingle()
 
   const clientRow = (clientRes.data as {
     id: string
+    primary_state: string | null
+    filing_states: string[] | null
+    multi_state_filer: boolean | null
+    moved_this_year: boolean | null
     bookkeeping_mode: "quickbooks_partner" | "full_agent" | null
     onboarding_completed_at: string | null
     needs_bookkeeping: boolean | null
@@ -137,6 +141,12 @@ export default async function PortalDashboardPage({
       : clientRow?.needs_bookkeeping === false
         ? "Bookkeeping: Not requested"
         : null
+  const filingStates = (clientRow?.filing_states ?? []).filter(Boolean)
+  const locationSummary = clientRow?.primary_state
+    ? filingStates.length > 1
+      ? `Tax location: ${clientRow.primary_state} primary · multi-state (${filingStates.join(", ")})`
+      : `Tax location: ${clientRow.primary_state} primary`
+    : null
 
   const quickActions = [
     {
@@ -183,6 +193,10 @@ export default async function PortalDashboardPage({
 
       {clientId && !onboardingCompleted ? (
         <PortalOnboardingWizard
+          defaultPrimaryState={clientRow?.primary_state ?? "NC"}
+          defaultMultiStateFiler={clientRow?.multi_state_filer ?? null}
+          defaultMovedThisYear={clientRow?.moved_this_year ?? null}
+          defaultFilingStates={clientRow?.filing_states ?? null}
           defaultNeedsBookkeeping={clientRow?.needs_bookkeeping ?? null}
           defaultUsesQuickbooks={clientRow?.uses_quickbooks ?? null}
         />
@@ -260,10 +274,11 @@ export default async function PortalDashboardPage({
 
       <IntakeClaimBanner />
 
-      {bookkeepingSummary ? (
+      {bookkeepingSummary || locationSummary ? (
         <section className="rounded-xl border bg-white px-4 py-3 shadow-sm">
           <p className="text-xs text-muted-foreground">Workspace profile</p>
-          <p className="mt-1 text-sm font-medium text-foreground">{bookkeepingSummary}</p>
+          {locationSummary ? <p className="mt-1 text-sm font-medium text-foreground">{locationSummary}</p> : null}
+          {bookkeepingSummary ? <p className="mt-1 text-sm font-medium text-foreground">{bookkeepingSummary}</p> : null}
         </section>
       ) : null}
 

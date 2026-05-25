@@ -33,6 +33,15 @@ export const BookkeepingClassificationOutputSchema = z.object({
   flagged_count: z.number().int(),
   low_confidence_count: z.number().int(),
   summary: z.string(),
+  budget_summary: z
+    .object({
+      monthly_target_revenue: z.number().nullable(),
+      projected_monthly_spend: z.number().nullable(),
+      projected_monthly_net: z.number().nullable(),
+      variance_to_target: z.number().nullable(),
+      recommendations: z.array(z.string()).default([]),
+    })
+    .optional(),
   recommended_next_steps: z.array(z.string()),
   export_ready: z.boolean(),
   draft_client_message: z.string().optional(),

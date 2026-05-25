@@ -55,6 +55,9 @@ export interface Client {
   bookkeeping_mode?: BookkeepingMode
   needs_bookkeeping?: boolean | null
   uses_quickbooks?: boolean | null
+  filing_states?: string[] | null
+  multi_state_filer?: boolean | null
+  moved_this_year?: boolean | null
   onboarding_completed_at?: string | null
   created_at: string
 }

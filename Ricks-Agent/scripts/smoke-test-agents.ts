@@ -217,7 +217,13 @@ async function ensureFixtures(
   // Set a deterministic mode for the smoke run.
   await supabase
     .from("clients")
-    .update({ bookkeeping_mode: "quickbooks_partner" } as never)
+    .update({
+      bookkeeping_mode: "quickbooks_partner",
+      primary_state: "NC",
+      filing_states: ["NC"],
+      multi_state_filer: false,
+      moved_this_year: false,
+    } as never)
     .eq("id", clientId)
 
   return { taxYear, taxReturnId: taxReturnId as string, importBatchId }
@@ -299,6 +305,10 @@ async function main() {
       input: {
         agentKind: "bookkeeping",
         bookkeeping_mode: "quickbooks_partner",
+        primary_state: "NC",
+        filing_states: ["NC"],
+        multi_state_filer: false,
+        moved_this_year: false,
         taskGoal: "Classify transactions and produce bookkeeping handoff artifacts.",
         priority: "normal",
         constraints: "Flag low-confidence items for reviewer confirmation.",
@@ -316,6 +326,10 @@ async function main() {
       input: {
         agentKind: "tax",
         bookkeeping_mode: "full_agent",
+        primary_state: "NC",
+        filing_states: ["NC"],
+        multi_state_filer: false,
+        moved_this_year: false,
         taskGoal: "Build draft tax prep packet and highlight missing items.",
         priority: "normal",
         constraints: "Draft-only. Human review required.",
@@ -333,6 +347,10 @@ async function main() {
       input: {
         agentKind: "advisory",
         bookkeeping_mode: "full_agent",
+        primary_state: "NC",
+        filing_states: ["NC"],
+        multi_state_filer: false,
+        moved_this_year: false,
         taskGoal: "Prepare advisory strategy draft with risk and savings opportunities.",
         priority: "normal",
         constraints: "No final advice. Human review required.",

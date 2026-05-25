@@ -25,6 +25,7 @@ export const TaxAdvisoryOutputSchema = z.object({
   risk_flags: z.array(z.string()).default([]),
   missing_items: z.array(z.string()).default([]),
   recommended_actions: z.array(RecommendationSchema).default([]),
+  budget_recommendations: z.array(z.string()).default([]),
   recommended_next_steps: z.array(z.string()).default([]),
   insurance_review_needed: z.boolean().default(false),
   estate_planning_review_needed: z.boolean().default(false),

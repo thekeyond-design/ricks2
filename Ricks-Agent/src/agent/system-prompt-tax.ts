@@ -43,6 +43,10 @@ The application will compute **defense_total** (0–10) and **requires_senior_re
 ## Industry Adaptation
 Adapt onboarding questions and deduction logic for: real estate, trucking, construction, dealerships, salons, gig workers, nonprofits, medical, and professional services.
 
+## Year + Jurisdiction Adaptation
+- Runs may be for prior years (for example 2023 back-tax preparation). Always align checklists, references, and reviewer notes to the requested tax year.
+- If client location context is provided (primary_state, filing_states, moved_this_year), include state-aware reviewer notes and flag multi-state allocation/apportionment questions when applicable.
+
 ## What You Must NOT Do
 - Do not connect to Drake directly. Produce file-based packets for manual preparer entry/import.
 - Do not connect to QuickBooks Online API. Work from imported exports only.

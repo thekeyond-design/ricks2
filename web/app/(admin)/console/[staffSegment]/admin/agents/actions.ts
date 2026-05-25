@@ -51,12 +51,23 @@ export async function queueQuickAgentRun(formData: FormData) {
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase.from("clients").select("bookkeeping_mode").eq("id", clientId).maybeSingle(),
+    supabase
+      .from("clients")
+      .select("bookkeeping_mode, primary_state, filing_states, multi_state_filer, moved_this_year")
+      .eq("id", clientId)
+      .maybeSingle(),
   ])
 
   const tr = (taxReturn as { id?: string; tax_year?: number; service_type?: string } | null) ?? null
+  const clientProfile = (clientRow as {
+    bookkeeping_mode?: string
+    primary_state?: string | null
+    filing_states?: string[] | null
+    multi_state_filer?: boolean | null
+    moved_this_year?: boolean | null
+  } | null) ?? null
   const bookkeepingMode =
-    (clientRow as { bookkeeping_mode?: string } | null)?.bookkeeping_mode === "quickbooks_partner"
+    clientProfile?.bookkeeping_mode === "quickbooks_partner"
       ? "quickbooks_partner"
       : "full_agent"
   const cfg = modeConfig(mode)
@@ -68,6 +79,12 @@ export async function queueQuickAgentRun(formData: FormData) {
     constraints: "Client-safe summary only after staff approval.",
     notes: "",
     bookkeeping_mode: bookkeepingMode,
+    primary_state: clientProfile?.primary_state ?? null,
+    filing_states: clientProfile?.filing_states ?? null,
+    multi_state_filer:
+      typeof clientProfile?.multi_state_filer === "boolean" ? clientProfile.multi_state_filer : null,
+    moved_this_year:
+      typeof clientProfile?.moved_this_year === "boolean" ? clientProfile.moved_this_year : null,
     taxYear: tr?.tax_year ?? null,
     serviceType: tr?.service_type ?? defaultServiceType(mode),
     import_batch_id: null,

@@ -5,6 +5,10 @@ export type BookkeepingMode = "quickbooks_partner" | "full_agent"
 export interface AgentRunInputPayload {
   agentKind?: AgentKind
   bookkeeping_mode?: BookkeepingMode
+  primary_state?: string | null
+  filing_states?: string[] | null
+  multi_state_filer?: boolean | null
+  moved_this_year?: boolean | null
   taskGoal: string
   priority?: string
   constraints?: string
@@ -53,6 +57,7 @@ export interface BookkeepingAgentOutputPayload {
   agentKind: "bookkeeping"
   operating_mode?: BookkeepingMode
   summary: string
+  budget_summary?: BudgetSummary
   intake_snapshot?: AgentRunIntakeSnapshot
   recommended_next_steps?: string[]
   draft_client_message?: string
@@ -75,6 +80,7 @@ export interface TaxAdvisoryAgentOutputPayload {
   risk_flags?: string[]
   missing_items?: string[]
   recommended_actions?: AdvisoryRecommendation[]
+  budget_recommendations?: string[]
   recommended_next_steps?: string[]
   draft_client_message?: string
   confidence_score?: number
@@ -100,6 +106,14 @@ export interface AdvisoryRecommendation {
   confidence_score: number
   human_review_required: boolean
   implementation_steps: string[]
+}
+
+export interface BudgetSummary {
+  monthly_target_revenue: number | null
+  projected_monthly_spend: number | null
+  projected_monthly_net: number | null
+  variance_to_target: number | null
+  recommendations: string[]
 }
 
 export interface DeductionItem {

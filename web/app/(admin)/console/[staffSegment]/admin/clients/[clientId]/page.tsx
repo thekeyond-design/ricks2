@@ -87,7 +87,7 @@ export default async function ClientFolderPage({
   const sp = await searchParams
   const supabase = createAdminClient()
 
-  const clientRes  = await supabase.from("clients").select("id, profile_id, entity_name, entity_type, primary_state, bookkeeping_mode, needs_bookkeeping, uses_quickbooks, onboarding_completed_at").eq("id", clientId).single() as unknown as { data: { id: string; profile_id: string; entity_name: string | null; entity_type: string | null; primary_state: string | null; bookkeeping_mode: "quickbooks_partner" | "full_agent" | null; needs_bookkeeping: boolean | null; uses_quickbooks: boolean | null; onboarding_completed_at: string | null } | null; error: unknown }
+  const clientRes  = await supabase.from("clients").select("id, profile_id, entity_name, entity_type, primary_state, filing_states, multi_state_filer, moved_this_year, bookkeeping_mode, needs_bookkeeping, uses_quickbooks, onboarding_completed_at").eq("id", clientId).single() as unknown as { data: { id: string; profile_id: string; entity_name: string | null; entity_type: string | null; primary_state: string | null; filing_states: string[] | null; multi_state_filer: boolean | null; moved_this_year: boolean | null; bookkeeping_mode: "quickbooks_partner" | "full_agent" | null; needs_bookkeeping: boolean | null; uses_quickbooks: boolean | null; onboarding_completed_at: string | null } | null; error: unknown }
   if (!clientRes.data) notFound()
   const client = clientRes.data
 
@@ -166,6 +166,13 @@ export default async function ClientFolderPage({
         : client.uses_quickbooks
           ? "Yes"
           : "No"
+  const onboardingMultiState =
+    client.multi_state_filer === null ? "Not answered yet" : client.multi_state_filer ? "Yes" : "No"
+  const onboardingMovedStates =
+    client.moved_this_year === null ? "Not answered yet" : client.moved_this_year ? "Yes" : "No"
+  const onboardingFilingStates = (client.filing_states ?? []).length
+    ? (client.filing_states ?? []).join(", ")
+    : "Not answered yet"
   const defaultTaxYear = activeReturn?.tax_year ?? new Date().getFullYear() - 1
   const defaultServiceType = activeReturn?.service_type ?? "individual_tax"
 
@@ -502,6 +509,12 @@ export default async function ClientFolderPage({
           </form>
           <div className="rounded-lg border border-border/70 bg-white px-3 py-2">
             <p className="text-[11px] font-semibold text-foreground">Client onboarding profile</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Primary state: {client.primary_state ?? "Not answered yet"} · Filing states: {onboardingFilingStates}
+            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Multi-state filer: {onboardingMultiState} · Moved states this year: {onboardingMovedStates}
+            </p>
             <p className="mt-1 text-[11px] text-muted-foreground">
               Needs bookkeeping: {onboardingNeedsBookkeeping} · Uses QBO: {onboardingQuickBooks}
               {client.onboarding_completed_at

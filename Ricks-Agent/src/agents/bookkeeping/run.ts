@@ -140,6 +140,7 @@ export async function runBookkeepingAgentRun(
     agentKind: "bookkeeping",
     operating_mode: mode,
     summary: parsed.summary,
+    budget_summary: parsed.budget_summary,
     intake_snapshot: {
       documentCount: snapshot.documentCount,
       linkedReturnStatus: snapshot.linkedReturnStatus,
@@ -178,12 +179,24 @@ function buildBookkeepingUserMessage(
     input.latest_intake_snapshot?.staff_summary
       ? `- Intake summary: ${redactSensitiveText(input.latest_intake_snapshot.staff_summary)}`
       : null,
+    input.primary_state ? `- Primary filing state: ${redactSensitiveText(input.primary_state)}` : null,
+    input.filing_states?.length
+      ? `- Filing states: ${input.filing_states.map((s) => redactSensitiveText(s)).join(", ")}`
+      : null,
+    typeof input.multi_state_filer === "boolean"
+      ? `- Multi-state filer: ${input.multi_state_filer ? "yes" : "no"}`
+      : null,
+    typeof input.moved_this_year === "boolean"
+      ? `- Moved states this year: ${input.moved_this_year ? "yes" : "no"}`
+      : null,
     `- Operating mode: ${mode}`,
     "",
     redactSensitiveText(transactionContext),
     "",
     "## Instructions",
     modeGuidance,
+    "Support prior-year cleanup runs when taxYear context points to historical years (for example 2023).",
+    "When data allows, include budget_summary with monthly target, projected spend/net, variance, and practical recommendations.",
     "Set operating_mode in the output JSON to the same value.",
     "Classify all transactions. Return valid JSON matching the BookkeepingClassificationOutput schema.",
     "Do not include any text before or after the JSON object.",
@@ -288,6 +301,31 @@ function normalizeBookkeepingOutput(raw: unknown): Record<string, unknown> {
     "Bookkeeping classification draft generated for human review."
 
   const nextSteps = strArray(src.recommended_next_steps)
+  const budgetRaw =
+    src.budget_summary && typeof src.budget_summary === "object"
+      ? (src.budget_summary as Record<string, unknown>)
+      : null
+  const budgetSummary = budgetRaw
+    ? {
+        monthly_target_revenue:
+          typeof budgetRaw.monthly_target_revenue === "number" && Number.isFinite(budgetRaw.monthly_target_revenue)
+            ? budgetRaw.monthly_target_revenue
+            : null,
+        projected_monthly_spend:
+          typeof budgetRaw.projected_monthly_spend === "number" && Number.isFinite(budgetRaw.projected_monthly_spend)
+            ? budgetRaw.projected_monthly_spend
+            : null,
+        projected_monthly_net:
+          typeof budgetRaw.projected_monthly_net === "number" && Number.isFinite(budgetRaw.projected_monthly_net)
+            ? budgetRaw.projected_monthly_net
+            : null,
+        variance_to_target:
+          typeof budgetRaw.variance_to_target === "number" && Number.isFinite(budgetRaw.variance_to_target)
+            ? budgetRaw.variance_to_target
+            : null,
+        recommendations: strArray(budgetRaw.recommendations),
+      }
+    : undefined
 
   return {
     agentKind: "bookkeeping",
@@ -305,6 +343,7 @@ function normalizeBookkeepingOutput(raw: unknown): Record<string, unknown> {
       classified.filter((t) => t.confidence < 0.75).length
     ),
     summary,
+    budget_summary: budgetSummary,
     recommended_next_steps: nextSteps,
     export_ready: typeof src.export_ready === "boolean" ? src.export_ready : flagged.length === 0,
     draft_client_message:

@@ -116,6 +116,7 @@ export async function runTaxAdvisoryAgentRun(
     risk_flags: parsed.risk_flags,
     missing_items: parsed.missing_items,
     recommended_actions: parsed.recommended_actions,
+    budget_recommendations: parsed.budget_recommendations,
     recommended_next_steps: parsed.recommended_next_steps,
     draft_client_message: parsed.draft_client_message,
     confidence_score: parsed.confidence_score,
@@ -166,6 +167,16 @@ function buildAdvisoryUserMessage(opts: {
     "## Client Context",
     `- Tax year: ${taxYear ?? "unknown"}`,
     `- Entity / service type: ${entityType ?? "unknown"}`,
+    input.primary_state ? `- Primary filing state: ${redactSensitiveText(input.primary_state)}` : null,
+    input.filing_states?.length
+      ? `- Filing states: ${input.filing_states.map((s) => redactSensitiveText(s)).join(", ")}`
+      : null,
+    typeof input.multi_state_filer === "boolean"
+      ? `- Multi-state filer: ${input.multi_state_filer ? "yes" : "no"}`
+      : null,
+    typeof input.moved_this_year === "boolean"
+      ? `- Moved states this year: ${input.moved_this_year ? "yes" : "no"}`
+      : null,
     `- Documents on file: ${snapshot.documentCount}`,
     snapshot.linkedReturnStatus ? `- Linked return status: ${snapshot.linkedReturnStatus}` : null,
     input.latest_intake_snapshot?.staff_summary
@@ -183,6 +194,8 @@ function buildAdvisoryUserMessage(opts: {
     "",
     "## Instructions",
     "Build a cautious, advisor-ready draft. Return valid JSON matching the TaxAdvisoryOutput schema.",
+    "Support prior-year strategy context (for example 2023 back-tax advisory) without assuming current-year-only guidance.",
+    "Include budget_recommendations whenever cash flow or spend optimization opportunities are inferable.",
     "Do not include any text before or after the JSON object.",
     "Set human_review_required to true.",
   ]
@@ -234,6 +247,7 @@ function normalizeAdvisoryOutput(raw: unknown): Record<string, unknown> {
     : Array.isArray(src.recommendations)
     ? src.recommendations
     : []
+  const budgetRecommendations = asArray(src.budget_recommendations ?? src.budget_focus_areas ?? src.cashflow_recommendations)
 
   const recommendedActions = rawActions.map((item) => {
     if (typeof item === "string") {
@@ -282,6 +296,7 @@ function normalizeAdvisoryOutput(raw: unknown): Record<string, unknown> {
     risk_flags: asArray(src.risk_flags),
     missing_items: asArray(src.missing_items),
     recommended_actions: recommendedActions,
+    budget_recommendations: budgetRecommendations,
     recommended_next_steps: asArray(src.recommended_next_steps),
     insurance_review_needed: toBool(src.insurance_review_needed),
     estate_planning_review_needed: toBool(src.estate_planning_review_needed),
