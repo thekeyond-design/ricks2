@@ -1,10 +1,23 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { randomBytes } from "node:crypto"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { staffAdminPage } from "@/lib/staff-console-path"
 
 type QuickAgentMode = "tax" | "bookkeeping" | "advisory"
+const MAX_TEST_UPLOAD_BYTES = 15 * 1024 * 1024
+const ALLOWED_TEST_UPLOAD_MIME = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "text/plain",
+  "text/csv",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+])
 
 function modeConfig(mode: QuickAgentMode) {
   if (mode === "bookkeeping") {
@@ -31,18 +44,30 @@ function defaultServiceType(mode: QuickAgentMode) {
   return "tax_prep"
 }
 
-export async function queueQuickAgentRun(formData: FormData) {
-  const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
-  const modeRaw = (formData.get("mode") as string | null)?.trim() ?? "tax"
-  const mode: QuickAgentMode = modeRaw === "bookkeeping" || modeRaw === "advisory" ? modeRaw : "tax"
-  if (!clientId) return
+function slugifyToken(value: string) {
+  const base = value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  return base || "test-client"
+}
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return
+function sanitizeStorageName(fileName: string) {
+  const safe = fileName
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 96)
+  return safe || "upload.bin"
+}
 
+async function enqueueQuickAgentRun(opts: {
+  supabase: Awaited<ReturnType<typeof createClient>>
+  userId: string
+  clientId: string
+  mode: QuickAgentMode
+}) {
+  const { supabase, userId, clientId, mode } = opts
   const [{ data: taxReturn }, { data: clientRow }] = await Promise.all([
     supabase
       .from("tax_returns")
@@ -94,11 +119,155 @@ export async function queueQuickAgentRun(formData: FormData) {
   await supabase.from("agent_runs").insert({
     client_id: clientId,
     tax_return_id: tr?.id ?? null,
-    requested_by: user.id,
+    requested_by: userId,
     status: "queued",
     agent_kind: cfg.agentKind,
     input_payload: payload,
   } as never)
+}
+
+export async function queueQuickAgentRun(formData: FormData) {
+  const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
+  const modeRaw = (formData.get("mode") as string | null)?.trim() ?? "tax"
+  const mode: QuickAgentMode = modeRaw === "bookkeeping" || modeRaw === "advisory" ? modeRaw : "tax"
+  if (!clientId) return
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return
+
+  await enqueueQuickAgentRun({
+    supabase,
+    userId: user.id,
+    clientId,
+    mode,
+  })
+
+  revalidatePath(staffAdminPage("/agents"))
+  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+}
+
+export async function createTestAreaClient(formData: FormData) {
+  const fullName = (formData.get("fullName") as string | null)?.trim() ?? ""
+  const entityName = (formData.get("entityName") as string | null)?.trim() || null
+  const primaryState = ((formData.get("primaryState") as string | null)?.trim() ?? "NC").toUpperCase().slice(0, 2)
+  const emailInput = (formData.get("email") as string | null)?.trim().toLowerCase() ?? ""
+
+  if (fullName.length < 2) return
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return
+
+  const admin = createAdminClient()
+  const fallbackEmail = `${slugifyToken(fullName)}-${Date.now()}@sandbox.ricks.local`
+  const email = emailInput || fallbackEmail
+
+  const { data: authRow, error: createUserError } = await admin.auth.admin.createUser({
+    email,
+    password: randomBytes(18).toString("base64url"),
+    email_confirm: true,
+    user_metadata: {
+      full_name: fullName,
+      role: "client",
+      test_account: true,
+    },
+    app_metadata: {
+      role: "client",
+      test_account: true,
+    },
+  })
+  if (createUserError || !authRow.user?.id) return
+
+  const profileId = authRow.user.id
+  await admin.from("profiles").upsert({
+    id: profileId,
+    full_name: fullName,
+    role: "client",
+  } as never)
+
+  const { data: createdClient, error: createClientError } = await admin
+    .from("clients")
+    .insert({
+      profile_id: profileId,
+      entity_name: entityName,
+      entity_type: "test_client",
+      primary_state: primaryState,
+      filing_states: [primaryState],
+      multi_state_filer: false,
+      moved_this_year: false,
+      needs_bookkeeping: false,
+      uses_quickbooks: false,
+      bookkeeping_mode: "full_agent",
+      onboarding_completed_at: new Date().toISOString(),
+    } as never)
+    .select("id")
+    .single()
+
+  if (createClientError || !createdClient) return
+  const clientId = (createdClient as { id: string }).id
+
+  const currentTaxYear = new Date().getFullYear() - 1
+  await admin.from("tax_returns").upsert({
+    client_id: clientId,
+    tax_year: currentTaxYear,
+    service_type: "individual_tax",
+    status: "received",
+  } as never, { onConflict: "client_id,tax_year,service_type" })
+
+  revalidatePath(staffAdminPage("/agents"))
+}
+
+export async function uploadTestAreaDocument(formData: FormData) {
+  const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
+  const upload = formData.get("document")
+  const file = upload instanceof File ? upload : null
+  if (!clientId || !file || file.size <= 0) return
+  if (file.size > MAX_TEST_UPLOAD_BYTES) return
+
+  const mimeType = (file.type || "application/octet-stream").toLowerCase()
+  if (!ALLOWED_TEST_UPLOAD_MIME.has(mimeType)) return
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return
+
+  const admin = createAdminClient()
+  const { data: clientRow } = await admin
+    .from("clients")
+    .select("id, profile_id, entity_type")
+    .eq("id", clientId)
+    .maybeSingle()
+
+  const target = (clientRow as { id?: string; profile_id?: string; entity_type?: string } | null) ?? null
+  if (!target?.id || !target.profile_id || target.entity_type !== "test_client") return
+
+  const objectPath = `${target.profile_id}/test-area/${Date.now()}-${sanitizeStorageName(file.name)}`
+  const { error: uploadError } = await admin.storage
+    .from("client-documents")
+    .upload(objectPath, file, { contentType: mimeType, upsert: false })
+  if (uploadError) return
+
+  const { error: insertError } = await admin.from("documents").insert({
+    client_id: clientId,
+    file_name: file.name,
+    file_path: objectPath,
+    file_size: file.size,
+    mime_type: mimeType,
+    uploaded_by: user.id,
+    scan_status: "clean",
+  } as never)
+
+  if (insertError) {
+    await admin.storage.from("client-documents").remove([objectPath])
+    return
+  }
 
   revalidatePath(staffAdminPage("/agents"))
   revalidatePath(staffAdminPage(`/clients/${clientId}`))

@@ -7,7 +7,7 @@ import { Bot, CheckCircle2, Clock3, ArrowUpRight } from "lucide-react"
 import { EmptyWorkspaceState } from "@/components/admin/empty-workspace-state"
 import { cn } from "@/lib/utils"
 import { ActorAvatar, StatusDotLabel, Tabular } from "@/components/admin/table-ui"
-import { queueQuickAgentRun } from "./actions"
+import { createTestAreaClient, queueQuickAgentRun, uploadTestAreaDocument } from "./actions"
 
 export const metadata = { title: "Agents | Staff Dashboard" }
 
@@ -47,7 +47,7 @@ export default async function AdminAgentsPage() {
       .select("id, client_id, status, input_payload, output_payload, error_message, created_at, updated_at")
       .order("created_at", { ascending: false })
       .limit(60),
-    supabase.from("clients").select("id, profile_id, entity_name").order("created_at", { ascending: false }).limit(200),
+    supabase.from("clients").select("id, profile_id, entity_name, entity_type").order("created_at", { ascending: false }).limit(200),
     supabase.from("profiles").select("id, full_name"),
   ])
 
@@ -61,9 +61,15 @@ export default async function AdminAgentsPage() {
     created_at: string
     updated_at: string
   }[]
-  const clients = (clientsData.data ?? []) as { id: string; profile_id: string; entity_name: string | null }[]
+  const clients = (clientsData.data ?? []) as {
+    id: string
+    profile_id: string
+    entity_name: string | null
+    entity_type: string | null
+  }[]
   const profiles = (profilesData.data ?? []) as { id: string; full_name: string | null }[]
   const nameByProfile = Object.fromEntries(profiles.map((p) => [p.id, p.full_name?.trim() || "Client"]))
+  const testClients = clients.filter((client) => client.entity_type === "test_client")
 
   const queued = runs.filter((r) => r.status === "queued").length
   const running = runs.filter((r) => r.status === "running").length
@@ -128,6 +134,171 @@ export default async function AdminAgentsPage() {
             Run Advisory Agent
           </button>
         </form>
+      </section>
+
+      <section className="rounded-xl border border-[#F3F4F6] bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Test Area</p>
+            <p className="mt-1 text-xs text-slate-600">
+              Create sample clients, upload test documents, and run existing agent modes without touching production folders.
+            </p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700">
+            Test clients: {testClients.length}
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          <form action={createTestAreaClient} className="rounded-lg border border-slate-200 p-3">
+            <p className="text-xs font-semibold text-slate-700">Create test client</p>
+            <div className="mt-2 space-y-2">
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-700">Full name</span>
+                <input
+                  type="text"
+                  name="fullName"
+                  placeholder="John Doe"
+                  required
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#A98A5A]/40"
+                />
+              </label>
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-700">Email (optional)</span>
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="john.doe@example.com"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#A98A5A]/40"
+                />
+              </label>
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-700">Entity name (optional)</span>
+                <input
+                  type="text"
+                  name="entityName"
+                  placeholder="Doe Holdings LLC"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#A98A5A]/40"
+                />
+              </label>
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-700">Primary filing state</span>
+                <input
+                  type="text"
+                  name="primaryState"
+                  defaultValue="NC"
+                  maxLength={2}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm uppercase outline-none focus:ring-2 focus:ring-[#A98A5A]/40"
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="mt-3 h-10 w-full rounded-lg bg-[#1B3D72] px-4 text-sm font-semibold text-white hover:bg-[#122B54]"
+            >
+              Create test client
+            </button>
+          </form>
+
+          <form
+            action={uploadTestAreaDocument}
+            encType="multipart/form-data"
+            className="rounded-lg border border-slate-200 p-3"
+          >
+            <p className="text-xs font-semibold text-slate-700">Upload test document</p>
+            <div className="mt-2 space-y-2">
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-700">Test client</span>
+                <select
+                  name="clientId"
+                  required
+                  defaultValue={testClients[0]?.id ?? ""}
+                  disabled={testClients.length === 0}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#A98A5A]/40 disabled:bg-slate-100"
+                >
+                  {testClients.map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {(nameByProfile[client.profile_id] ?? "Client")} {client.entity_name ? `· ${client.entity_name}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-700">Document file (max 15MB)</span>
+                <input
+                  type="file"
+                  name="document"
+                  required
+                  disabled={testClients.length === 0}
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.xls,.xlsx"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-2 file:py-1 file:text-xs file:font-semibold file:text-slate-700 disabled:bg-slate-100"
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={testClients.length === 0}
+              className="mt-3 h-10 w-full rounded-lg bg-[#1B3D72] px-4 text-sm font-semibold text-white hover:bg-[#122B54] disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              Upload test document
+            </button>
+          </form>
+
+          <form className="rounded-lg border border-slate-200 p-3">
+            <p className="text-xs font-semibold text-slate-700">Run test client agent</p>
+            <div className="mt-2 space-y-2">
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-700">Test client</span>
+                <select
+                  name="clientId"
+                  required
+                  defaultValue={testClients[0]?.id ?? ""}
+                  disabled={testClients.length === 0}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#A98A5A]/40 disabled:bg-slate-100"
+                >
+                  {testClients.map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {(nameByProfile[client.profile_id] ?? "Client")} {client.entity_name ? `· ${client.entity_name}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="text-[11px] text-slate-500">Uses the same queue logic as Quick Run.</p>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              <button
+                formAction={queueQuickAgentRun}
+                type="submit"
+                name="mode"
+                value="tax"
+                disabled={testClients.length === 0}
+                className="h-10 rounded-lg bg-[#1B3D72] px-3 text-xs font-semibold text-white hover:bg-[#122B54] disabled:cursor-not-allowed disabled:bg-slate-300"
+              >
+                Tax
+              </button>
+              <button
+                formAction={queueQuickAgentRun}
+                type="submit"
+                name="mode"
+                value="bookkeeping"
+                disabled={testClients.length === 0}
+                className="h-10 rounded-lg bg-[#1B3D72] px-3 text-xs font-semibold text-white hover:bg-[#122B54] disabled:cursor-not-allowed disabled:bg-slate-300"
+              >
+                Bookkeeping
+              </button>
+              <button
+                formAction={queueQuickAgentRun}
+                type="submit"
+                name="mode"
+                value="advisory"
+                disabled={testClients.length === 0}
+                className="h-10 rounded-lg bg-[#1B3D72] px-3 text-xs font-semibold text-white hover:bg-[#122B54] disabled:cursor-not-allowed disabled:bg-slate-300"
+              >
+                Advisory
+              </button>
+            </div>
+          </form>
+        </div>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
