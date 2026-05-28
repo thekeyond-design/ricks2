@@ -31,27 +31,27 @@ export default async function LoginPage({
       </div>
 
       <div className="mt-6 space-y-3 rounded-xl border border-[#e5dbc9] bg-[#fdf7ec] px-4 py-3 text-sm text-navy/70">
-        <p>
-          <span className="font-semibold text-navy">Returning client?</span> If you already created a portal account,
-          just sign in here.
-        </p>
-        <p>
-          <span className="font-semibold text-navy">New client?</span> Start with our guided checklist and we&apos;ll
-          walk you through each step.
-        </p>
-        <p>
-          <span className="font-semibold text-navy">Already a Rick client but new to portal?</span> Ask our office for
-          a secure invite link so you don&apos;t pay twice.
-        </p>
-        <p className="text-center">
-          <Link href="/get-started#discovery" className="font-semibold text-[#1B3D72] hover:text-gold transition-colors">
+        <p className="font-semibold text-navy">Need portal access?</p>
+        <div className="grid gap-2">
+          <Link
+            href="/signup"
+            className="rounded-lg border border-[#d8ccb8] bg-white px-3 py-2 text-xs font-semibold text-[#1B3D72] transition-colors hover:border-gold hover:text-gold"
+          >
+            Create account
+          </Link>
+          <Link
+            href="/existing-customer"
+            className="rounded-lg border border-[#d8ccb8] bg-white px-3 py-2 text-xs font-semibold text-[#1B3D72] transition-colors hover:border-gold hover:text-gold"
+          >
+            Existing client invite help
+          </Link>
+          <Link
+            href="/get-started#discovery"
+            className="rounded-lg border border-[#d8ccb8] bg-white px-3 py-2 text-xs font-semibold text-[#1B3D72] transition-colors hover:border-gold hover:text-gold"
+          >
             New client checklist
           </Link>
-          {" · "}
-          <Link href="/existing-customer" className="font-semibold text-[#1B3D72] hover:text-gold transition-colors">
-            Existing client portal invite
-          </Link>
-        </p>
+        </div>
         <p className="border-t border-[#e5dbc9] pt-2 text-center text-xs">
           <Link href="/staff" className="font-medium text-navy/60 hover:text-navy">
             Staff console →

@@ -25,6 +25,8 @@ export interface AgentRunInputPayload {
   } | null
   /** For import-based runs: the batch ID created before the run was queued. */
   import_batch_id?: string | null
+  /** True when queued from admin Test Area (entity_type = test_client). */
+  test_area?: boolean
 }
 
 /** Shared snapshot data written into every run output (bookkeeping + tax + advisory). */

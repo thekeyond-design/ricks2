@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
+import { dispatchAgentRun } from "@/lib/agent-dispatch"
 import { staffAdminPage } from "@/lib/staff-console-path"
 
 type SupabaseServer = Awaited<ReturnType<typeof createClient>>
@@ -32,10 +33,11 @@ async function fetchClientRunProfile(
   filing_states: string[] | null
   multi_state_filer: boolean | null
   moved_this_year: boolean | null
+  test_area: boolean
 }> {
   const { data } = await supabase
     .from("clients")
-    .select("bookkeeping_mode, primary_state, filing_states, multi_state_filer, moved_this_year")
+    .select("bookkeeping_mode, primary_state, filing_states, multi_state_filer, moved_this_year, entity_type")
     .eq("id", clientId)
     .maybeSingle()
 
@@ -45,6 +47,7 @@ async function fetchClientRunProfile(
     filing_states?: string[] | null
     multi_state_filer?: boolean | null
     moved_this_year?: boolean | null
+    entity_type?: string | null
   } | null) ?? null
   return {
     bookkeeping_mode: row?.bookkeeping_mode === "quickbooks_partner" ? "quickbooks_partner" : "full_agent",
@@ -52,6 +55,7 @@ async function fetchClientRunProfile(
     filing_states: row?.filing_states ?? null,
     multi_state_filer: typeof row?.multi_state_filer === "boolean" ? row.multi_state_filer : null,
     moved_this_year: typeof row?.moved_this_year === "boolean" ? row.moved_this_year : null,
+    test_area: row?.entity_type === "test_client",
   }
 }
 
@@ -103,6 +107,7 @@ export async function queueAgentRun(formData: FormData) {
         filing_states: clientProfile.filing_states,
         multi_state_filer: clientProfile.multi_state_filer,
         moved_this_year: clientProfile.moved_this_year,
+        test_area: clientProfile.test_area,
         taxYear: Number.isNaN(taxYear) ? null : taxYear,
         serviceType,
         import_batch_id: importBatchId,
@@ -121,7 +126,8 @@ export async function queueAgentRun(formData: FormData) {
 
   if (error || !run) return
 
-  // The Ricks-Agent worker will pick this up from the "queued" status and execute it.
+  await dispatchAgentRun((run as { id: string }).id)
+
   revalidatePath(staffAdminPage(`/clients/${clientId}`))
   revalidatePath(staffAdminPage("/agents"))
 }
@@ -320,7 +326,7 @@ export async function rerunRejectedAgentRun(formData: FormData) {
 
   const agentKind = typeof input.agentKind === "string" ? input.agentKind : "tax"
 
-  const { error } = await supabase
+  const { data: rerun, error } = await supabase
     .from("agent_runs")
     .insert({
       client_id: clientId,
@@ -333,9 +339,10 @@ export async function rerunRejectedAgentRun(formData: FormData) {
     .select("id")
     .single()
 
-  if (error) return
+  if (error || !rerun) return
 
-  // Worker picks up the queued run and executes it.
+  await dispatchAgentRun((rerun as { id: string }).id)
+
   revalidatePath(staffAdminPage(`/clients/${clientId}`))
   revalidatePath(staffAdminPage("/agents"))
 }

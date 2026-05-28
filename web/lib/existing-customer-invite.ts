@@ -75,3 +75,25 @@ export async function markExistingCustomerInviteUsed(inviteId: string): Promise<
     .update({ used_at: new Date().toISOString() } as never)
     .eq("id", inviteId)
 }
+
+export async function consumeExistingCustomerInviteIfPending(
+  inviteId: string,
+  expectedEmail?: string
+): Promise<void> {
+  const admin = createAdminClient()
+  const nowIso = new Date().toISOString()
+  const normalizedEmail = expectedEmail ? normalizeInviteEmail(expectedEmail) : undefined
+
+  let query = admin
+    .from("existing_customer_invites")
+    .update({ used_at: nowIso } as never)
+    .eq("id", inviteId)
+    .is("used_at", null)
+    .gte("expires_at", nowIso)
+
+  if (normalizedEmail) {
+    query = query.eq("email_normalized", normalizedEmail)
+  }
+
+  await query
+}

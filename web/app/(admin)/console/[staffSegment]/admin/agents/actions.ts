@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { randomBytes } from "node:crypto"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { dispatchAgentRun } from "@/lib/agent-dispatch"
 import { staffAdminPage } from "@/lib/staff-console-path"
 
 type QuickAgentMode = "tax" | "bookkeeping" | "advisory"
@@ -66,7 +67,7 @@ async function enqueueQuickAgentRun(opts: {
   userId: string
   clientId: string
   mode: QuickAgentMode
-}) {
+}): Promise<string | null> {
   const { supabase, userId, clientId, mode } = opts
   const [{ data: taxReturn }, { data: clientRow }] = await Promise.all([
     supabase
@@ -78,7 +79,7 @@ async function enqueueQuickAgentRun(opts: {
       .maybeSingle(),
     supabase
       .from("clients")
-      .select("bookkeeping_mode, primary_state, filing_states, multi_state_filer, moved_this_year")
+      .select("bookkeeping_mode, primary_state, filing_states, multi_state_filer, moved_this_year, entity_type")
       .eq("id", clientId)
       .maybeSingle(),
   ])
@@ -90,12 +91,14 @@ async function enqueueQuickAgentRun(opts: {
     filing_states?: string[] | null
     multi_state_filer?: boolean | null
     moved_this_year?: boolean | null
+    entity_type?: string | null
   } | null) ?? null
   const bookkeepingMode =
     clientProfile?.bookkeeping_mode === "quickbooks_partner"
       ? "quickbooks_partner"
       : "full_agent"
   const cfg = modeConfig(mode)
+  const testArea = clientProfile?.entity_type === "test_client"
 
   const payload = {
     agentKind: cfg.agentKind,
@@ -114,16 +117,24 @@ async function enqueueQuickAgentRun(opts: {
     serviceType: tr?.service_type ?? defaultServiceType(mode),
     import_batch_id: null,
     quick_mode: mode,
+    test_area: testArea,
   }
 
-  await supabase.from("agent_runs").insert({
-    client_id: clientId,
-    tax_return_id: tr?.id ?? null,
-    requested_by: userId,
-    status: "queued",
-    agent_kind: cfg.agentKind,
-    input_payload: payload,
-  } as never)
+  const { data: run, error } = await supabase
+    .from("agent_runs")
+    .insert({
+      client_id: clientId,
+      tax_return_id: tr?.id ?? null,
+      requested_by: userId,
+      status: "queued",
+      agent_kind: cfg.agentKind,
+      input_payload: payload,
+    } as never)
+    .select("id")
+    .single()
+
+  if (error || !run) return null
+  return (run as { id: string }).id
 }
 
 export async function queueQuickAgentRun(formData: FormData) {
@@ -138,12 +149,16 @@ export async function queueQuickAgentRun(formData: FormData) {
   } = await supabase.auth.getUser()
   if (!user) return
 
-  await enqueueQuickAgentRun({
+  const runId = await enqueueQuickAgentRun({
     supabase,
     userId: user.id,
     clientId,
     mode,
   })
+
+  if (runId) {
+    await dispatchAgentRun(runId)
+  }
 
   revalidatePath(staffAdminPage("/agents"))
   revalidatePath(staffAdminPage(`/clients/${clientId}`))

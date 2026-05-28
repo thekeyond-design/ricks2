@@ -266,6 +266,9 @@ export default async function DiscoveryPlanPage({
           <p className="mt-4 text-xs text-muted-foreground">
             Prefer to talk before checkout? <Link href="/contact#schedule" className="underline hover:text-foreground">Schedule a quick call.</Link>
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Payments are processed by Stripe for <span className="font-medium text-foreground">Rick Accounting And Tax Services Inc.</span>
+          </p>
         </section>
       </div>
     </div>

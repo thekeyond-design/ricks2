@@ -5,8 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { cancelPendingForQuoteToken } from "@/lib/scheduled-email-queue"
 import {
+  consumeExistingCustomerInviteIfPending,
   getInviteForSignup,
-  markExistingCustomerInviteUsed,
   normalizeInviteEmail,
 } from "@/lib/existing-customer-invite"
 import { redirect } from "next/navigation"
@@ -61,10 +61,12 @@ export async function signUp(formData: FormData) {
       return { error: error.message }
     }
 
-    try {
-      await markExistingCustomerInviteUsed(gate.row.id)
-    } catch {
-      /* invite marked best-effort */
+    if (signUpData.session) {
+      try {
+        await consumeExistingCustomerInviteIfPending(gate.row.id, email)
+      } catch {
+        /* invite consume best-effort */
+      }
     }
     try {
       const newUserId = signUpData.user?.id

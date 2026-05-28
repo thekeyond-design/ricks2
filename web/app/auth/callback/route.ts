@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { sanitizePostLoginPath } from "@/lib/safe-post-login-path"
+import { consumeExistingCustomerInviteIfPending } from "@/lib/existing-customer-invite"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
@@ -12,6 +13,21 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
+        const inviteId =
+          typeof user?.user_metadata?.existing_customer_invite_id === "string"
+            ? user.user_metadata.existing_customer_invite_id
+            : null
+        if (inviteId && user?.email) {
+          await consumeExistingCustomerInviteIfPending(inviteId, user.email)
+        }
+      } catch {
+        /* invite consume is best-effort and idempotent */
+      }
+
       return NextResponse.redirect(new URL(next, origin).toString())
     }
   }
