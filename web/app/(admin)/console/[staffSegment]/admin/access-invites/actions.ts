@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getStaffAccessRole } from "@/lib/staff-access"
-import { getStaffAdminBasePath } from "@/lib/staff-console-path"
+import { getStaffAdminBasePath, staffAdminPage, staffSignInUrl } from "@/lib/staff-console-path"
 import {
   generateExistingCustomerRawToken,
   hashExistingCustomerToken,
@@ -14,8 +14,22 @@ import { sendTransactionalEmail } from "@/lib/resend-mail"
 import { isResendOutboundConfigured } from "@/lib/email-outbound"
 
 export type SendInviteResult =
-  | { ok: true; manualUrl?: string }
+  | { ok: true; signupUrl: string; emailSent: boolean }
   | { ok: false; error: string }
+
+export type SendStaffInviteResult =
+  | { ok: true; email: string }
+  | { ok: false; error: string }
+
+function siteBaseUrl() {
+  return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://ricksaccounting.com"
+}
+
+function revalidateInvitePaths() {
+  const adminBase = getStaffAdminBasePath()
+  revalidatePath(`${adminBase}/access-invites`)
+  revalidatePath(`${adminBase}/dashboard`)
+}
 
 export async function sendExistingCustomerPortalInvite(formData: FormData): Promise<SendInviteResult> {
   const emailRaw = (formData.get("email") as string | null)?.trim() ?? ""
@@ -62,8 +76,8 @@ export async function sendExistingCustomerPortalInvite(formData: FormData): Prom
     return { ok: false, error: message }
   }
 
-  const siteBase = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://ricksaccounting.com"
-  const signupUrl = `${siteBase}/signup?ec=${encodeURIComponent(rawToken)}`
+  const signupUrl = `${siteBaseUrl()}/signup?ec=${encodeURIComponent(rawToken)}`
+  let emailSent = false
 
   if (isResendOutboundConfigured()) {
     const html = `
@@ -80,18 +94,69 @@ export async function sendExistingCustomerPortalInvite(formData: FormData): Prom
       html,
       idempotencyKey: `ec-invite-${tokenHash.slice(0, 24)}-${Date.now()}`,
     })
-    if (!sent.ok) {
-      revalidatePath(`${getStaffAdminBasePath()}/access-invites`)
-      return { ok: true, manualUrl: signupUrl }
+    emailSent = sent.ok
+  }
+
+  revalidateInvitePaths()
+  return { ok: true, signupUrl, emailSent }
+}
+
+export async function sendStaffPortalInvite(formData: FormData): Promise<SendStaffInviteResult> {
+  const emailRaw = (formData.get("email") as string | null)?.trim() ?? ""
+  const fullName = (formData.get("fullName") as string | null)?.trim() ?? ""
+  const roleRaw = (formData.get("role") as string | null)?.trim() ?? "staff"
+  const role = roleRaw === "admin" ? "admin" : "staff"
+
+  const email = normalizeInviteEmail(emailRaw)
+  if (!email || !email.includes("@")) {
+    return { ok: false, error: "Enter a valid email address." }
+  }
+  if (fullName.length < 2) {
+    return { ok: false, error: "Enter the staff member's full name." }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: "Unauthorized" }
+
+  const access = await getStaffAccessRole(supabase, user)
+  if (access !== "admin") {
+    return { ok: false, error: "Only admins can invite staff members." }
+  }
+
+  try {
+    const admin = createAdminClient()
+    const redirectTo = `${siteBaseUrl()}${staffSignInUrl(staffAdminPage("/dashboard"))}`
+
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+      data: { full_name: fullName },
+      redirectTo,
+    })
+
+    if (error) {
+      if (error.message.toLowerCase().includes("already registered")) {
+        return { ok: false, error: "That email already has an account. Ask your developer to update their role, or use a different email." }
+      }
+      return { ok: false, error: error.message }
     }
+
+    const invitedUserId = data.user?.id
+    if (invitedUserId) {
+      await admin.from("profiles").update({ role, full_name: fullName } as never).eq("id", invitedUserId)
+      await admin.auth.admin.updateUserById(invitedUserId, {
+        app_metadata: { role },
+      })
+    }
+
+    revalidateInvitePaths()
+    return { ok: true, email }
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Could not send staff invite"
+    if (message.includes("Missing Supabase admin")) {
+      return { ok: false, error: "Server configuration missing service role for staff invites." }
+    }
+    return { ok: false, error: message }
   }
-
-  const adminBase = getStaffAdminBasePath()
-  revalidatePath(`${adminBase}/access-invites`)
-
-  if (!isResendOutboundConfigured()) {
-    return { ok: true, manualUrl: signupUrl }
-  }
-
-  return { ok: true }
 }

@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import type { AgentRunStatus, ReturnStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
+import { DashboardQuickInviteCard } from "@/components/admin/dashboard-quick-invite-card"
 
 export const metadata = { title: "Staff Dashboard | Rick Accounting" }
 
@@ -142,6 +143,8 @@ export default async function AdminDashboardPage() {
         <AdminStatCard icon={FileCheck} label="Ready to sign" value={readyToSign} />
         <AdminStatCard icon={AlertCircle} label="Needs attention" value={needsAttn} />
       </section>
+
+      <DashboardQuickInviteCard invitesPageHref={`${adminBasePath}/access-invites`} />
 
       <section className="rounded-xl border border-[#E8ECF2] bg-gradient-to-b from-white to-slate-50/80 p-4 shadow-[0_4px_24px_rgba(27,61,114,0.06)]">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Jump to</p>

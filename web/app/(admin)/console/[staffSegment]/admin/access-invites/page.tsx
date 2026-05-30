@@ -4,7 +4,8 @@ import { getStaffAccessRole } from "@/lib/staff-access"
 import { redirect } from "next/navigation"
 import { AdminPageHeader } from "@/components/admin/admin-page-shell"
 import { SendInviteForm } from "./send-invite-form"
-import { Mail } from "lucide-react"
+import { StaffInviteForm } from "@/components/admin/staff-invite-form"
+import { Mail, Shield } from "lucide-react"
 import type { ExistingCustomerInvite } from "@/types/database"
 
 export const metadata = { title: "Portal invites | Staff" }
@@ -18,6 +19,7 @@ export default async function AccessInvitesPage() {
 
   const access = await getStaffAccessRole(supabase, user)
   if (!access) redirect("/portal/dashboard")
+  const isAdmin = access === "admin"
 
   let invites: ExistingCustomerInvite[] = []
   try {
@@ -44,11 +46,28 @@ export default async function AccessInvitesPage() {
       <section className="rounded-xl border border-[#F3F4F6] bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
         <h2 className="text-sm font-semibold text-slate-900">New invite</h2>
         <p className="mt-1 text-xs text-slate-500">
-          The client must use the same email you enter here. They’ll receive a one-time link (or copy the URL from the
-          error message if email isn’t configured).
+          The client must use the same email you enter here. After creating the invite, copy or share the secure link
+          from this page or the dashboard quick invite card.
         </p>
         <SendInviteForm />
       </section>
+
+      {isAdmin ? (
+        <section className="rounded-xl border border-[#F3F4F6] bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1B3D72]/10 text-[#1B3D72]">
+              <Shield className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Invite staff member</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Admin only. Sends a Supabase invite email so they can set a password and access the staff console.
+              </p>
+            </div>
+          </div>
+          <StaffInviteForm />
+        </section>
+      ) : null}
 
       <section className="overflow-hidden rounded-xl border border-[#F3F4F6] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
         <div className="border-b border-[#F3F4F6] px-4 py-3">

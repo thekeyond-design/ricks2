@@ -27,9 +27,9 @@ export function SiteFooter() {
             <p className="text-sm font-semibold">Office Hours</p>
             <div className="mt-3 space-y-3 text-sm text-white/80">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Hours Placeholder</p>
-                <p className="mt-1 font-medium text-white">Open Monday-Friday</p>
-                <p>Exact hours will be posted soon.</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Business hours</p>
+                <p className="mt-1 font-medium text-white">Monday-Friday, 9:00 AM-5:00 PM</p>
+                <p>By appointment for secure portal review sessions.</p>
               </div>
             </div>
           </div>
