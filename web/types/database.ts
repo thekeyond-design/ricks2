@@ -304,6 +304,22 @@ export interface ExistingCustomerInvite {
   created_at: string
 }
 
+export type ExistingCustomerAccessRequestStatus = "pending" | "approved" | "denied" | "invited"
+
+export interface ExistingCustomerAccessRequest {
+  id: string
+  email_normalized: string
+  full_name: string | null
+  client_note: string | null
+  status: ExistingCustomerAccessRequestStatus
+  reviewed_by: string | null
+  reviewed_at: string | null
+  denial_reason: string | null
+  invite_id: string | null
+  created_at: string
+  updated_at: string
+}
+
 export interface PrecallSubmission {
   id: string
   email: string
@@ -507,6 +523,12 @@ export interface Database {
         Row: ExistingCustomerInvite
         Insert: Partial<ExistingCustomerInvite>
         Update: Partial<ExistingCustomerInvite>
+        Relationships: []
+      }
+      existing_customer_access_requests: {
+        Row: ExistingCustomerAccessRequest
+        Insert: Partial<ExistingCustomerAccessRequest>
+        Update: Partial<ExistingCustomerAccessRequest>
         Relationships: []
       }
     }

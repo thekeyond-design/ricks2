@@ -28,10 +28,10 @@ export default async function SignupPage({
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Link
-              href="/existing-customer"
+              href="/existing-customer#request"
               className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:border-gold"
             >
-              How existing clients get access
+              Request existing client access
             </Link>
             <Link
               href="/get-started#discovery"
@@ -101,10 +101,10 @@ export default async function SignupPage({
           <div className="rounded-xl border border-border bg-[#fdf7ec] px-4 py-4 text-sm text-foreground/85">
             <p className="font-medium text-foreground">I&apos;m already a Rick client (new to portal)</p>
             <p className="mt-1">
-              Request a secure invite from the office so you don&apos;t pay again online.
+              Submit your email for review. After we confirm your file, we&apos;ll send a secure invite link.
             </p>
-            <Link href="/existing-customer" className="mt-3 inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:border-gold">
-              Existing client access
+            <Link href="/existing-customer#request" className="mt-3 inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:border-gold">
+              Request portal access
             </Link>
           </div>
         </div>

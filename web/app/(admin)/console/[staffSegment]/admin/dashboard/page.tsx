@@ -17,7 +17,7 @@ import {
 } from "lucide-react"
 import type { AgentRunStatus, ReturnStatus } from "@/types/database"
 import { AdminPageHeader, AdminStatCard } from "@/components/admin/admin-page-shell"
-import { DashboardQuickInviteCard } from "@/components/admin/dashboard-quick-invite-card"
+import { DashboardAccessRequestsCard } from "@/components/admin/dashboard-access-requests-card"
 
 export const metadata = { title: "Staff Dashboard | Rick Accounting" }
 
@@ -25,13 +25,14 @@ export default async function AdminDashboardPage() {
   const supabase = createAdminClient()
   const adminBasePath = getStaffAdminBasePath()
 
-  const [clientsRes, returnsRes, docsRes, msgsRes, recentRunsRes, recentDocsRes] = await Promise.all([
+  const [clientsRes, returnsRes, docsRes, msgsRes, recentRunsRes, recentDocsRes, accessRequestsRes] = await Promise.all([
     supabase.from("clients").select("id, profile_id, entity_name, entity_type"),
     supabase.from("tax_returns").select("id, client_id, tax_year, service_type, status, updated_at"),
     supabase.from("documents").select("id, client_id"),
     supabase.from("messages").select("id, client_id, read_at, sender_role").eq("sender_role", "client").is("read_at", null),
     supabase.from("agent_runs").select("id, client_id, status, created_at").order("created_at", { ascending: false }).limit(8),
     supabase.from("documents").select("id, client_id, file_name, created_at").order("created_at", { ascending: false }).limit(8),
+    supabase.from("existing_customer_access_requests").select("id, status"),
   ])
 
   const clients   = (clientsRes.data  ?? []) as { id: string; profile_id: string; entity_name: string | null; entity_type: string | null }[]
@@ -40,6 +41,9 @@ export default async function AdminDashboardPage() {
   const messages  = (msgsRes.data     ?? []) as { id: string; client_id: string }[]
   const recentRuns = (recentRunsRes.data ?? []) as { id: string; client_id: string; status: AgentRunStatus; created_at: string }[]
   const recentDocs = (recentDocsRes.data ?? []) as { id: string; client_id: string; file_name: string; created_at: string }[]
+  const accessRequests = (accessRequestsRes.data ?? []) as { id: string; status: string }[]
+  const pendingAccessRequests = accessRequests.filter((r) => r.status === "pending").length
+  const approvedAccessRequests = accessRequests.filter((r) => r.status === "approved").length
 
   // fetch profiles for all client profile_ids
   const profileIds = clients.map((c) => c.profile_id)
@@ -144,7 +148,11 @@ export default async function AdminDashboardPage() {
         <AdminStatCard icon={AlertCircle} label="Needs attention" value={needsAttn} />
       </section>
 
-      <DashboardQuickInviteCard invitesPageHref={`${adminBasePath}/access-invites`} />
+      <DashboardAccessRequestsCard
+        invitesPageHref={`${adminBasePath}/access-invites`}
+        pendingCount={pendingAccessRequests}
+        approvedCount={approvedAccessRequests}
+      />
 
       <section className="rounded-xl border border-[#E8ECF2] bg-gradient-to-b from-white to-slate-50/80 p-4 shadow-[0_4px_24px_rgba(27,61,114,0.06)]">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Jump to</p>

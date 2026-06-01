@@ -5,8 +5,9 @@ import { redirect } from "next/navigation"
 import { AdminPageHeader } from "@/components/admin/admin-page-shell"
 import { SendInviteForm } from "./send-invite-form"
 import { StaffInviteForm } from "@/components/admin/staff-invite-form"
-import { Mail, Shield } from "lucide-react"
-import type { ExistingCustomerInvite } from "@/types/database"
+import { AccessRequestQueue } from "@/components/admin/access-request-queue"
+import { Mail, Shield, Inbox } from "lucide-react"
+import type { ExistingCustomerAccessRequest, ExistingCustomerInvite } from "@/types/database"
 
 export const metadata = { title: "Portal invites | Staff" }
 
@@ -22,32 +23,60 @@ export default async function AccessInvitesPage() {
   const isAdmin = access === "admin"
 
   let invites: ExistingCustomerInvite[] = []
+  let accessRequests: ExistingCustomerAccessRequest[] = []
+
   try {
     const admin = createAdminClient()
-    const { data } = await admin
-      .from("existing_customer_invites")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(60)
-    invites = (data ?? []) as ExistingCustomerInvite[]
+    const [invitesRes, requestsRes] = await Promise.all([
+      admin
+        .from("existing_customer_invites")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      admin
+        .from("existing_customer_access_requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(80),
+    ])
+    invites = (invitesRes.data ?? []) as ExistingCustomerInvite[]
+    accessRequests = (requestsRes.data ?? []) as ExistingCustomerAccessRequest[]
   } catch {
     invites = []
+    accessRequests = []
   }
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Existing client portal invites"
-        description="Send a secure signup link to established clients so they can create a portal account without going through online checkout."
+        title="Portal access & invites"
+        description="Review existing-client access requests, approve or deny them, then send a one-time signup link when ready."
         badge="Access"
         icon={Mail}
       />
 
       <section className="rounded-xl border border-[#F3F4F6] bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
-        <h2 className="text-sm font-semibold text-slate-900">New invite</h2>
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-900">
+            <Inbox className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold text-slate-900">Access request queue</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Clients submit their email from the public existing-client page. Approve after verifying their file, then
+              click <strong>Send portal invite</strong> to email the secure signup link (or copy/share it).
+            </p>
+            <div className="mt-4">
+              <AccessRequestQueue requests={accessRequests} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-[#F3F4F6] bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
+        <h2 className="text-sm font-semibold text-slate-900">Manual invite (skip queue)</h2>
         <p className="mt-1 text-xs text-slate-500">
-          The client must use the same email you enter here. After creating the invite, copy or share the secure link
-          from this page or the dashboard quick invite card.
+          Use when you already verified the client and want to send a link directly without a formal request.
         </p>
         <SendInviteForm />
       </section>
@@ -72,7 +101,7 @@ export default async function AccessInvitesPage() {
       <section className="overflow-hidden rounded-xl border border-[#F3F4F6] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
         <div className="border-b border-[#F3F4F6] px-4 py-3">
           <h2 className="text-sm font-semibold text-slate-900">Recent invites</h2>
-          <p className="text-xs text-slate-500">Hashed tokens only — full link lives in the email we send.</p>
+          <p className="text-xs text-slate-500">Hashed tokens only — full link is sent by email or copied after creation.</p>
         </div>
         <div className="max-h-[480px] overflow-auto">
           {invites.length === 0 ? (

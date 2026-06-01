@@ -40,10 +40,10 @@ export default async function LoginPage({
             Create account
           </Link>
           <Link
-            href="/existing-customer"
+            href="/existing-customer#request"
             className="rounded-lg border border-[#d8ccb8] bg-white px-3 py-2 text-xs font-semibold text-[#1B3D72] transition-colors hover:border-gold hover:text-gold"
           >
-            Existing client invite help
+            Existing client — request access
           </Link>
           <Link
             href="/get-started#discovery"
