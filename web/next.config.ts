@@ -1,5 +1,22 @@
 import type { NextConfig } from "next"
 
+function serverActionAllowedOrigins(): string[] {
+  const hosts = new Set<string>(["localhost:3000"])
+  const add = (raw: string | undefined) => {
+    const v = raw?.trim()
+    if (!v) return
+    try {
+      const url = v.startsWith("http") ? v : `https://${v}`
+      hosts.add(new URL(url).host)
+    } catch {
+      /* ignore invalid URL */
+    }
+  }
+  add(process.env.NEXT_PUBLIC_SITE_URL)
+  add(process.env.VERCEL_URL)
+  return [...hosts]
+}
+
 const securityHeadersBase = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -24,6 +41,12 @@ const securityHeaders =
     : securityHeadersBase
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      allowedOrigins: serverActionAllowedOrigins(),
+      bodySizeLimit: "16mb",
+    },
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }]
   },

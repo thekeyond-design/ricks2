@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { dispatchAgentRun } from "@/lib/agent-dispatch"
+import { getStaffAccessRole } from "@/lib/staff-access"
 import { staffAdminPage } from "@/lib/staff-console-path"
 
 type QuickAgentMode = "tax" | "bookkeeping" | "advisory"
@@ -19,6 +20,10 @@ const ALLOWED_TEST_UPLOAD_MIME = new Set([
   "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ])
+
+export type AgentsActionResult =
+  | { ok: true; message: string }
+  | { ok: false; error: string }
 
 function modeConfig(mode: QuickAgentMode) {
   if (mode === "bookkeeping") {
@@ -62,12 +67,30 @@ function sanitizeStorageName(fileName: string) {
   return safe || "upload.bin"
 }
 
+async function requireStaffAction(): Promise<
+  | { ok: false; error: string }
+  | { ok: true; supabase: Awaited<ReturnType<typeof createClient>>; userId: string }
+> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    return { ok: false, error: "Not signed in. Refresh the page and try again." }
+  }
+  const access = await getStaffAccessRole(supabase, user)
+  if (!access) {
+    return { ok: false, error: "Staff access required for this action." }
+  }
+  return { ok: true, supabase, userId: user.id }
+}
+
 async function enqueueQuickAgentRun(opts: {
   supabase: Awaited<ReturnType<typeof createClient>>
   userId: string
   clientId: string
   mode: QuickAgentMode
-}): Promise<string | null> {
+}): Promise<{ runId: string } | { error: string }> {
   const { supabase, userId, clientId, mode } = opts
   const [{ data: taxReturn }, { data: clientRow }] = await Promise.all([
     supabase
@@ -94,9 +117,7 @@ async function enqueueQuickAgentRun(opts: {
     entity_type?: string | null
   } | null) ?? null
   const bookkeepingMode =
-    clientProfile?.bookkeeping_mode === "quickbooks_partner"
-      ? "quickbooks_partner"
-      : "full_agent"
+    clientProfile?.bookkeeping_mode === "quickbooks_partner" ? "quickbooks_partner" : "full_agent"
   const cfg = modeConfig(mode)
   const testArea = clientProfile?.entity_type === "test_client"
 
@@ -133,53 +154,62 @@ async function enqueueQuickAgentRun(opts: {
     .select("id")
     .single()
 
-  if (error || !run) return null
-  return (run as { id: string }).id
+  if (error) return { error: error.message }
+  if (!run) return { error: "Could not queue agent run." }
+  return { runId: (run as { id: string }).id }
 }
 
-export async function queueQuickAgentRun(formData: FormData) {
+function revalidateAgents(clientId?: string) {
+  revalidatePath(staffAdminPage("/agents"))
+  if (clientId) revalidatePath(staffAdminPage(`/clients/${clientId}`))
+}
+
+export async function queueQuickAgentRun(formData: FormData): Promise<AgentsActionResult> {
   const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
   const modeRaw = (formData.get("mode") as string | null)?.trim() ?? "tax"
   const mode: QuickAgentMode = modeRaw === "bookkeeping" || modeRaw === "advisory" ? modeRaw : "tax"
-  if (!clientId) return
+  if (!clientId) return { ok: false, error: "Select a client." }
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return
+  const gate = await requireStaffAction()
+  if (!gate.ok) return gate
 
-  const runId = await enqueueQuickAgentRun({
-    supabase,
-    userId: user.id,
+  const queued = await enqueueQuickAgentRun({
+    supabase: gate.supabase,
+    userId: gate.userId,
     clientId,
     mode,
   })
 
-  if (runId) {
-    await dispatchAgentRun(runId)
-  }
+  if ("error" in queued) return { ok: false, error: queued.error }
 
-  revalidatePath(staffAdminPage("/agents"))
-  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+  await dispatchAgentRun(queued.runId)
+  revalidateAgents(clientId)
+
+  const label = mode === "bookkeeping" ? "Bookkeeping" : mode === "advisory" ? "Advisory" : "Tax"
+  return { ok: true, message: `${label} agent run queued.` }
 }
 
-export async function createTestAreaClient(formData: FormData) {
+export async function createTestAreaClient(formData: FormData): Promise<AgentsActionResult> {
   const fullName = (formData.get("fullName") as string | null)?.trim() ?? ""
   const entityName = (formData.get("entityName") as string | null)?.trim() || null
   const primaryState = ((formData.get("primaryState") as string | null)?.trim() ?? "NC").toUpperCase().slice(0, 2)
   const emailInput = (formData.get("email") as string | null)?.trim().toLowerCase() ?? ""
 
-  if (fullName.length < 2) return
+  if (fullName.length < 2) {
+    return { ok: false, error: "Enter a full name (at least 2 characters)." }
+  }
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return
+  const gate = await requireStaffAction()
+  if (!gate.ok) return gate
 
-  const admin = createAdminClient()
-  const fallbackEmail = `${slugifyToken(fullName)}-${Date.now()}@sandbox.ricks.local`
+  let admin: ReturnType<typeof createAdminClient>
+  try {
+    admin = createAdminClient()
+  } catch {
+    return { ok: false, error: "Server missing Supabase service role for test clients." }
+  }
+
+  const fallbackEmail = `test+${slugifyToken(fullName)}-${Date.now()}@ricksaccounting.com`
   const email = emailInput || fallbackEmail
 
   const { data: authRow, error: createUserError } = await admin.auth.admin.createUser({
@@ -196,14 +226,27 @@ export async function createTestAreaClient(formData: FormData) {
       test_account: true,
     },
   })
-  if (createUserError || !authRow.user?.id) return
+
+  if (createUserError) {
+    const msg = createUserError.message.toLowerCase()
+    if (msg.includes("already") || msg.includes("registered")) {
+      return { ok: false, error: "That email already has an account. Use a different email or pick an existing test client." }
+    }
+    return { ok: false, error: createUserError.message }
+  }
+  if (!authRow.user?.id) {
+    return { ok: false, error: "Could not create auth user for test client." }
+  }
 
   const profileId = authRow.user.id
-  await admin.from("profiles").upsert({
+  const { error: profileErr } = await admin.from("profiles").upsert({
     id: profileId,
     full_name: fullName,
     role: "client",
   } as never)
+  if (profileErr) {
+    return { ok: false, error: `Profile setup failed: ${profileErr.message}` }
+  }
 
   const { data: createdClient, error: createClientError } = await admin
     .from("clients")
@@ -223,37 +266,62 @@ export async function createTestAreaClient(formData: FormData) {
     .select("id")
     .single()
 
-  if (createClientError || !createdClient) return
+  if (createClientError) {
+    return { ok: false, error: createClientError.message }
+  }
+  if (!createdClient) {
+    return { ok: false, error: "Could not create client record." }
+  }
+
   const clientId = (createdClient as { id: string }).id
-
   const currentTaxYear = new Date().getFullYear() - 1
-  await admin.from("tax_returns").upsert({
-    client_id: clientId,
-    tax_year: currentTaxYear,
-    service_type: "individual_tax",
-    status: "received",
-  } as never, { onConflict: "client_id,tax_year,service_type" })
+  const { error: returnErr } = await admin.from("tax_returns").upsert(
+    {
+      client_id: clientId,
+      tax_year: currentTaxYear,
+      service_type: "individual_tax",
+      status: "received",
+    } as never,
+    { onConflict: "client_id,tax_year,service_type" }
+  )
 
-  revalidatePath(staffAdminPage("/agents"))
+  if (returnErr) {
+    return { ok: false, error: `Client created but tax return setup failed: ${returnErr.message}` }
+  }
+
+  revalidateAgents(clientId)
+  return {
+    ok: true,
+    message: `Test client “${fullName}” created. Refresh the Test Area lists if they do not appear yet.`,
+  }
 }
 
-export async function uploadTestAreaDocument(formData: FormData) {
+export async function uploadTestAreaDocument(formData: FormData): Promise<AgentsActionResult> {
   const clientId = (formData.get("clientId") as string | null)?.trim() ?? ""
   const upload = formData.get("document")
   const file = upload instanceof File ? upload : null
-  if (!clientId || !file || file.size <= 0) return
-  if (file.size > MAX_TEST_UPLOAD_BYTES) return
+
+  if (!clientId) return { ok: false, error: "Select a test client." }
+  if (!file || file.size <= 0) return { ok: false, error: "Choose a file to upload." }
+  if (file.size > MAX_TEST_UPLOAD_BYTES) {
+    return { ok: false, error: "File is too large (max 15MB)." }
+  }
 
   const mimeType = (file.type || "application/octet-stream").toLowerCase()
-  if (!ALLOWED_TEST_UPLOAD_MIME.has(mimeType)) return
+  if (!ALLOWED_TEST_UPLOAD_MIME.has(mimeType)) {
+    return { ok: false, error: "File type not allowed for test uploads." }
+  }
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return
+  const gate = await requireStaffAction()
+  if (!gate.ok) return gate
 
-  const admin = createAdminClient()
+  let admin: ReturnType<typeof createAdminClient>
+  try {
+    admin = createAdminClient()
+  } catch {
+    return { ok: false, error: "Server missing Supabase service role for uploads." }
+  }
+
   const { data: clientRow } = await admin
     .from("clients")
     .select("id, profile_id, entity_type")
@@ -261,13 +329,21 @@ export async function uploadTestAreaDocument(formData: FormData) {
     .maybeSingle()
 
   const target = (clientRow as { id?: string; profile_id?: string; entity_type?: string } | null) ?? null
-  if (!target?.id || !target.profile_id || target.entity_type !== "test_client") return
+  if (!target?.id || !target.profile_id) {
+    return { ok: false, error: "Test client not found." }
+  }
+  if (target.entity_type !== "test_client") {
+    return { ok: false, error: "Uploads in Test Area are limited to test_client records." }
+  }
 
   const objectPath = `${target.profile_id}/test-area/${Date.now()}-${sanitizeStorageName(file.name)}`
   const { error: uploadError } = await admin.storage
     .from("client-documents")
     .upload(objectPath, file, { contentType: mimeType, upsert: false })
-  if (uploadError) return
+
+  if (uploadError) {
+    return { ok: false, error: uploadError.message }
+  }
 
   const { error: insertError } = await admin.from("documents").insert({
     client_id: clientId,
@@ -275,15 +351,15 @@ export async function uploadTestAreaDocument(formData: FormData) {
     file_path: objectPath,
     file_size: file.size,
     mime_type: mimeType,
-    uploaded_by: user.id,
+    uploaded_by: gate.userId,
     scan_status: "clean",
   } as never)
 
   if (insertError) {
     await admin.storage.from("client-documents").remove([objectPath])
-    return
+    return { ok: false, error: insertError.message }
   }
 
-  revalidatePath(staffAdminPage("/agents"))
-  revalidatePath(staffAdminPage(`/clients/${clientId}`))
+  revalidateAgents(clientId)
+  return { ok: true, message: `Uploaded “${file.name}” for test client.` }
 }
