@@ -1,6 +1,10 @@
 "use server"
 
 import { createAdminClient } from "@/lib/supabase/admin"
+import {
+  notifyClientAccessRequestReceived,
+  notifyStaffOfNewAccessRequest,
+} from "@/lib/existing-customer-access-notifications"
 import { normalizeInviteEmail } from "@/lib/existing-customer-invite"
 
 export type SubmitAccessRequestResult =
@@ -65,22 +69,35 @@ export async function submitExistingClientAccessRequest(formData: FormData): Pro
       return { ok: false, error: "We already sent a portal invite to this email. Check your inbox (and spam folder)." }
     }
 
-    const { error: insErr } = await admin.from("existing_customer_access_requests").insert({
-      email_normalized: email,
-      full_name: fullName,
-      client_note: clientNote,
-      status: "pending",
-    } as never)
+    const { data: inserted, error: insErr } = await admin
+      .from("existing_customer_access_requests")
+      .insert({
+        email_normalized: email,
+        full_name: fullName,
+        client_note: clientNote,
+        status: "pending",
+      } as never)
+      .select("id")
+      .single()
 
-    if (insErr) {
-      if (insErr.message.includes("one_pending_per_email") || insErr.message.includes("duplicate")) {
+    if (insErr || !inserted) {
+      if (insErr?.message.includes("one_pending_per_email") || insErr?.message.includes("duplicate")) {
         return { ok: false, error: "We already have a pending request for this email." }
       }
-      if (insErr.message.includes("relation") || insErr.message.includes("does not exist")) {
+      if (insErr?.message.includes("relation") || insErr?.message.includes("does not exist")) {
         return { ok: false, error: "Access requests are not enabled yet. Please contact the office." }
       }
-      return { ok: false, error: insErr.message }
+      return { ok: false, error: insErr?.message ?? "Could not save request." }
     }
+
+    const requestId = (inserted as { id: string }).id
+    const notifyPayload = { requestId, email, fullName, clientNote }
+
+    // Await so serverless does not exit before Resend API calls complete.
+    await Promise.all([
+      notifyStaffOfNewAccessRequest(notifyPayload),
+      notifyClientAccessRequestReceived(notifyPayload),
+    ])
 
     return { ok: true }
   } catch (e) {

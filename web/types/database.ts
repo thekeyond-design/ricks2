@@ -81,6 +81,8 @@ export type DocumentSensitivityLevel =
   | "TAX_RESTRICTED"
   | "TAX_IDENTITY"
 
+export type DocumentPurpose = "general" | "tax" | "bookkeeping" | "advisory"
+
 export interface Document {
   id: string
   client_id: string
@@ -91,6 +93,7 @@ export interface Document {
   mime_type: string
   uploaded_by: string           // profile id
   scan_status: "pending" | "clean" | "flagged"
+  document_purpose?: DocumentPurpose
   /** SHA-256 of file bytes (hex) */
   file_hash?: string | null
   sensitivity_level?: DocumentSensitivityLevel

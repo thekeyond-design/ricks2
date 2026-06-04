@@ -69,9 +69,14 @@ const generalLinks = [
     desc: "Track current federal refund status.",
   },
   {
+    label: "IRS Direct Pay & refunds",
+    href: "https://www.irs.gov/payments",
+    desc: "Pay federal taxes or manage payments — refunds and direct deposit are set on your return, not through our portal.",
+  },
+  {
     label: "IRS Account Portal",
     href: "https://www.irs.gov/payments/your-online-account",
-    desc: "View balances, notices, and payment history online.",
+    desc: "View balances, notices, payment history, and update banking for some IRS interactions.",
   },
   {
     label: "Federal Trade Commission - Identity Theft",

@@ -27,6 +27,7 @@ import {
   fetchLatestApprovedAgentUpdate,
 } from "@/lib/portal/approved-agent-update"
 import { CLIENT_RETURN_STATUS } from "@/lib/agent-run-status-copy"
+import { ensureClientRecord } from "@/lib/portal/ensure-client"
 
 const SERVICE_LABELS: Record<string, string> = {
   individual_tax: "Individual Tax Return",
@@ -55,12 +56,15 @@ export default async function PortalDashboardPage({
   const firstName = (user.user_metadata?.full_name as string | undefined)
     ?.split(" ")[0] ?? "there"
 
-  // fetch client record
-  const clientRes = await supabase
-    .from("clients")
-    .select("id, primary_state, filing_states, multi_state_filer, moved_this_year, bookkeeping_mode, onboarding_completed_at, needs_bookkeeping, uses_quickbooks")
-    .eq("profile_id", user.id)
-    .maybeSingle()
+  const resolvedClientId = await ensureClientRecord(user.id)
+
+  const clientRes = resolvedClientId
+    ? await supabase
+        .from("clients")
+        .select("id, primary_state, filing_states, multi_state_filer, moved_this_year, bookkeeping_mode, onboarding_completed_at, needs_bookkeeping, uses_quickbooks")
+        .eq("id", resolvedClientId)
+        .maybeSingle()
+    : { data: null }
 
   const clientRow = (clientRes.data as {
     id: string
@@ -202,38 +206,6 @@ export default async function PortalDashboardPage({
         />
       ) : null}
 
-      {!clientId ? (
-        <section
-          role="status"
-          className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-950 shadow-sm"
-        >
-          <p className="font-semibold text-foreground">We don&apos;t see a client file linked to this login yet</p>
-          <p className="mt-2 text-foreground/85">
-            If you just signed up after paying, the office may still be attaching your profile. If you expected portal
-            access, message us — we fix this quickly.
-          </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <Link
-              href="/portal/messages"
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-dark"
-            >
-              Open messages
-            </Link>
-            <Link
-              href="/contact#schedule"
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:border-gold"
-            >
-              Contact the office
-            </Link>
-            <Link
-              href="/get-started#discovery"
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground hover:border-gold"
-            >
-              New client onboarding
-            </Link>
-          </div>
-        </section>
-      ) : null}
 
       <section className="relative overflow-hidden rounded-2xl border border-navy/10 bg-gradient-to-br from-navy to-navy-dark px-6 py-6 text-white shadow-lg">
         <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gold/20 blur-2xl" aria-hidden />

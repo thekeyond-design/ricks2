@@ -4,6 +4,8 @@ import { useRef, useState } from "react"
 import { Camera, Loader2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { recordUpload } from "@/app/(portal)/portal/upload/actions"
+import { DEFAULT_DOCUMENT_PURPOSE, type DocumentPurpose } from "@/lib/document-purpose"
+import { DocumentPurposeSelect } from "@/components/portal/document-purpose-select"
 
 const ACCEPT = "image/jpeg,image/png,image/heic,application/pdf"
 const MAX_SIZE = 25 * 1024 * 1024
@@ -20,6 +22,7 @@ export function QuickScanUploader({ userId }: { userId: string }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<"idle" | "uploading" | "done" | "error">("idle")
   const [message, setMessage] = useState("")
+  const [documentPurpose, setDocumentPurpose] = useState<DocumentPurpose>(DEFAULT_DOCUMENT_PURPOSE)
 
   async function onPick(file: File | null) {
     if (!file) return
@@ -52,6 +55,7 @@ export function QuickScanUploader({ userId }: { userId: string }) {
       fileSize: file.size,
       mimeType: file.type || "application/octet-stream",
       fileHash,
+      documentPurpose,
     })
     if (result && "error" in result && result.error) {
       setStatus("error")
@@ -82,6 +86,10 @@ export function QuickScanUploader({ userId }: { userId: string }) {
         className="hidden"
         onChange={(e) => void onPick(e.target.files?.[0] ?? null)}
       />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="text-xs text-navy/80">Category</span>
+        <DocumentPurposeSelect value={documentPurpose} onChange={setDocumentPurpose} />
+      </div>
       <button
         type="button"
         disabled={status === "uploading"}

@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client"
 import { recordUpload } from "@/app/(portal)/portal/upload/actions"
 import { Upload, FileText, CheckCircle, XCircle, Loader2, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { DEFAULT_DOCUMENT_PURPOSE, type DocumentPurpose } from "@/lib/document-purpose"
+import { DocumentPurposeSelect } from "@/components/portal/document-purpose-select"
 
 const ACCEPTED_TYPES = {
   "application/pdf": [".pdf"],
@@ -32,10 +34,11 @@ async function sha256Hex(file: File): Promise<string> {
 type FileStatus = "pending" | "uploading" | "done" | "error"
 
 interface FileItem {
-  file:     File
-  status:   FileStatus
-  error?:   string
-  warn?:    string
+  file: File
+  status: FileStatus
+  documentPurpose: DocumentPurpose
+  error?: string
+  warn?: string
   progress: number
 }
 
@@ -48,7 +51,10 @@ export function UploadZone({ userId }: { userId: string }) {
 
   const onDrop = useCallback((accepted: File[]) => {
     const newItems: FileItem[] = accepted.map((file) => ({
-      file, status: "pending", progress: 0,
+      file,
+      status: "pending",
+      progress: 0,
+      documentPurpose: DEFAULT_DOCUMENT_PURPOSE,
     }))
     setFiles((prev) => [...prev, ...newItems])
   }, [])
@@ -62,6 +68,7 @@ export function UploadZone({ userId }: { userId: string }) {
         file,
         status: "error",
         progress: 0,
+        documentPurpose: DEFAULT_DOCUMENT_PURPOSE,
         error: errors[0]?.code === "file-too-large"
           ? "File exceeds 25 MB limit"
           : "File type not supported",
@@ -105,6 +112,7 @@ export function UploadZone({ userId }: { userId: string }) {
         fileSize: item.file.size,
         mimeType: item.file.type,
         fileHash,
+        documentPurpose: item.documentPurpose,
       })
 
       if (result && "error" in result && result.error) {
@@ -160,6 +168,15 @@ export function UploadZone({ userId }: { userId: string }) {
               <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground truncate">{item.file.name}</p>
+                {item.status === "pending" ? (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-muted-foreground">Category</span>
+                    <DocumentPurposeSelect
+                      value={item.documentPurpose}
+                      onChange={(documentPurpose) => updateFile(i, { documentPurpose })}
+                    />
+                  </div>
+                ) : null}
                 <div className="flex items-center gap-2 mt-0.5">
                   <p className="text-xs text-muted-foreground">
                     {(item.file.size / 1024 / 1024).toFixed(1)} MB

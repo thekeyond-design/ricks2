@@ -74,6 +74,7 @@ export default async function UploadPage() {
           <p className="text-xs font-semibold text-foreground">Upload tips</p>
           <ul className="mt-2 space-y-2 text-xs text-muted-foreground">
             <li>Use clear photos with all page corners visible.</li>
+            <li>Choose a category (General, Tax, Bookkeeping, or Advisory) for each file before uploading.</li>
             <li>One file per document type helps faster review.</li>
             <li>PDF format is best for multi-page statements.</li>
             <li>For IDs, use the camera scan button above instead of typing numbers.</li>

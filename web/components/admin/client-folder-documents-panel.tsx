@@ -5,6 +5,7 @@ import { DocumentDownloadButton } from "@/components/admin/document-download-but
 import { AutoSubmitSelect } from "@/components/admin/auto-submit-select"
 import { updateDocumentScanStatus, assignDocumentToReturn } from "@/app/(admin)/console/[staffSegment]/admin/clients/[clientId]/document-actions"
 import { useClientFolderPreview } from "@/components/admin/client-digital-folder"
+import { DOCUMENT_PURPOSE_LABELS, type DocumentPurpose } from "@/lib/document-purpose"
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
@@ -31,6 +32,7 @@ export function ClientFolderDocumentsPanel({
     file_size: number
     mime_type: string
     scan_status: string
+    document_purpose?: string | null
     tax_return_id: string | null
     created_at: string
   }[]
@@ -72,7 +74,11 @@ export function ClientFolderDocumentsPanel({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{doc.file_name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatBytes(doc.file_size)} ·{" "}
+                    {formatBytes(doc.file_size)}
+                    {doc.document_purpose && DOCUMENT_PURPOSE_LABELS[doc.document_purpose as DocumentPurpose]
+                      ? ` · ${DOCUMENT_PURPOSE_LABELS[doc.document_purpose as DocumentPurpose]}`
+                      : ""}{" "}
+                    ·{" "}
                     {new Date(doc.created_at).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",

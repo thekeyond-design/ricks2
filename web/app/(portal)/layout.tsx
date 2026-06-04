@@ -6,6 +6,7 @@ import { PortalActionCtas } from "@/components/portal/portal-action-ctas"
 import type { ReturnStatus } from "@/types/database"
 import { staffAdminPage } from "@/lib/staff-console-path"
 import { getStaffAccessRole } from "@/lib/staff-access"
+import { ensureClientRecord } from "@/lib/portal/ensure-client"
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
@@ -27,8 +28,7 @@ export default async function PortalLayout({ children }: { children: React.React
     }
   }
 
-  const { data: clientRow } = await supabase.from("clients").select("id").eq("profile_id", user.id).maybeSingle()
-  const clientId = (clientRow as { id: string } | null)?.id ?? null
+  const clientId = await ensureClientRecord(user.id)
 
   let needsUpload = false
   if (clientId) {

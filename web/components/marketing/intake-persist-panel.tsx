@@ -64,7 +64,7 @@ export function IntakePersistPanel({ situationKeys, staffSummary }: Props) {
       } catch {
         if (!cancelled) {
           setStatus("error")
-          setMessage("Network error — you can still copy the summary below.")
+          setMessage("We could not save your checklist draft. You can continue to checkout — staff will confirm your selections after signup.")
         }
       }
     }

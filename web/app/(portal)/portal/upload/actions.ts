@@ -4,6 +4,7 @@ import { headers } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { ensureClientRecord } from "@/lib/portal/ensure-client"
+import { DEFAULT_DOCUMENT_PURPOSE, isDocumentPurpose } from "@/lib/document-purpose"
 import { UPLOAD_CONSENT_TEXT, UPLOAD_CONSENT_VERSION } from "./consent-copy"
 
 type SensitivityLevel =
@@ -96,6 +97,7 @@ export async function recordUpload(payload: {
   filePath: string
   fileSize: number
   mimeType: string
+  documentPurpose?: string
   /** SHA-256 hex (64 chars), computed client-side */
   fileHash?: string
 }) {
@@ -122,6 +124,9 @@ export async function recordUpload(payload: {
   }
 
   const sensitivity_level = inferSensitivityLevel(payload.fileName, payload.mimeType)
+  const document_purpose = isDocumentPurpose(payload.documentPurpose ?? "")
+    ? payload.documentPurpose
+    : DEFAULT_DOCUMENT_PURPOSE
 
   let duplicateWarning: string | undefined
   const fileHash = isValidSha256Hex(payload.fileHash) ? payload.fileHash.toLowerCase() : null
@@ -141,28 +146,31 @@ export async function recordUpload(payload: {
     }
   }
 
-  const { error } = await supabase.from("documents").insert({
+  const baseRow = {
     client_id: clientId,
     file_name: payload.fileName,
     file_path: payload.filePath,
     file_size: payload.fileSize,
     mime_type: payload.mimeType,
     uploaded_by: user.id,
-    scan_status: "pending",
+    scan_status: "pending" as const,
+    document_purpose,
+  }
+
+  const { error } = await supabase.from("documents").insert({
+    ...baseRow,
     file_hash: fileHash,
     sensitivity_level,
   } as never)
 
   if (error) {
-    if (error.message.includes("file_hash") || error.message.includes("sensitivity_level")) {
+    if (
+      error.message.includes("file_hash") ||
+      error.message.includes("sensitivity_level") ||
+      error.message.includes("document_purpose")
+    ) {
       const { error: e2 } = await supabase.from("documents").insert({
-        client_id: clientId,
-        file_name: payload.fileName,
-        file_path: payload.filePath,
-        file_size: payload.fileSize,
-        mime_type: payload.mimeType,
-        uploaded_by: user.id,
-        scan_status: "pending",
+        ...baseRow,
       } as never)
       if (e2) return { error: e2.message }
       return { success: true as const, duplicateWarning }

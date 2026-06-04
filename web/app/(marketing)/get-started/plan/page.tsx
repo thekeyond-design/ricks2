@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowLeft, ClipboardList, Sparkles, ShieldCheck, FileCheck2, Lock, AlertCircle } from "lucide-react"
+import { ArrowLeft, ClipboardList, ShieldCheck, FileCheck2, Lock, AlertCircle } from "lucide-react"
 import { MarketingPageHeader } from "@/components/marketing/page-shell"
 import { IntakePersistPanel } from "@/components/marketing/intake-persist-panel"
 import { PlanDiscoveryGate } from "@/components/marketing/plan-discovery-gate"
@@ -169,19 +169,6 @@ export default async function DiscoveryPlanPage({
               </ul>
             </div>
           ))}
-        </section>
-
-        <section className="rounded-2xl border border-navy/15 bg-navy/5 p-6 space-y-3">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold text-navy">
-            <Sparkles className="h-3.5 w-3.5" /> For your preparer (and future automation)
-          </p>
-          <p className="text-sm text-foreground leading-relaxed">
-            After you create your portal account, paste the summary below into a secure message so staff can attach it
-            to your file. Later, this path can feed onboarding automations.
-          </p>
-          <pre className="whitespace-pre-wrap rounded-lg border bg-white p-4 text-xs text-foreground leading-relaxed overflow-x-auto">
-            {rundown.staffSummary}
-          </pre>
         </section>
 
         <section className="rounded-2xl border border-border bg-white p-6 shadow-sm">

@@ -10,6 +10,7 @@ import {
   hashExistingCustomerToken,
   normalizeInviteEmail,
 } from "@/lib/existing-customer-invite"
+import { notifyClientAccessRequestDenied } from "@/lib/existing-customer-access-notifications"
 import { sendTransactionalEmail } from "@/lib/resend-mail"
 import { isResendOutboundConfigured } from "@/lib/email-outbound"
 import type { ExistingCustomerAccessRequestStatus } from "@/types/database"
@@ -148,14 +149,20 @@ export async function reviewAccessRequest(formData: FormData): Promise<ReviewAcc
     const admin = createAdminClient()
     const { data: row } = await admin
       .from("existing_customer_access_requests")
-      .select("id, status")
+      .select("id, status, email_normalized, full_name")
       .eq("id", requestId)
       .maybeSingle()
 
-    const req = row as { id?: string; status?: ExistingCustomerAccessRequestStatus } | null
+    const req = row as {
+      id?: string
+      status?: ExistingCustomerAccessRequestStatus
+      email_normalized?: string
+      full_name?: string | null
+    } | null
     if (!req?.id) return { ok: false, error: "Request not found." }
     if (req.status !== "pending") return { ok: false, error: "This request was already reviewed." }
 
+    const denialNote = decision === "deny" ? denialReason ?? "Not matched to client files." : null
     const nextStatus: ExistingCustomerAccessRequestStatus = decision === "approve" ? "approved" : "denied"
     const { error } = await admin
       .from("existing_customer_access_requests")
@@ -163,13 +170,22 @@ export async function reviewAccessRequest(formData: FormData): Promise<ReviewAcc
         status: nextStatus,
         reviewed_by: gate.user.id,
         reviewed_at: new Date().toISOString(),
-        denial_reason: decision === "deny" ? denialReason ?? "Not matched to client files." : null,
+        denial_reason: denialNote,
         updated_at: new Date().toISOString(),
       } as never)
       .eq("id", requestId)
       .eq("status", "pending")
 
     if (error) return { ok: false, error: error.message }
+
+    if (decision === "deny" && req.email_normalized) {
+      void notifyClientAccessRequestDenied({
+        requestId,
+        email: req.email_normalized,
+        fullName: req.full_name ?? null,
+        denialReason: denialNote,
+      })
+    }
 
     revalidateInvitePaths()
     return { ok: true }

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { sanitizePostLoginPath } from "@/lib/safe-post-login-path"
 import { consumeExistingCustomerInviteIfPending } from "@/lib/existing-customer-invite"
+import { ensureClientRecord } from "@/lib/portal/ensure-client"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
@@ -24,8 +25,11 @@ export async function GET(request: NextRequest) {
         if (inviteId && user?.email) {
           await consumeExistingCustomerInviteIfPending(inviteId, user.email)
         }
+        if (user?.id) {
+          await ensureClientRecord(user.id)
+        }
       } catch {
-        /* invite consume is best-effort and idempotent */
+        /* invite consume / client bootstrap is best-effort */
       }
 
       return NextResponse.redirect(new URL(next, origin).toString())

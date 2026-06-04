@@ -102,7 +102,7 @@ export default async function ClientFolderPage({
     supabase.from("tax_returns").select("id, tax_year, service_type, status, internal_notes, created_at, updated_at").eq("client_id", clientId).order("tax_year", { ascending: false }),
     supabase
       .from("documents")
-      .select("id, file_name, file_path, file_size, mime_type, scan_status, tax_return_id, created_at")
+      .select("id, file_name, file_path, file_size, mime_type, scan_status, document_purpose, tax_return_id, created_at")
       .eq("client_id", clientId)
       .order("created_at", { ascending: false }),
     supabase.from("profiles").select("full_name, phone").eq("id", client.profile_id).single(),
@@ -130,6 +130,7 @@ export default async function ClientFolderPage({
     file_size: number
     mime_type: string
     scan_status: string
+    document_purpose: string | null
     tax_return_id: string | null
     created_at: string
   }[]
